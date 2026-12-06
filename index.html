@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#0c1313">
+	<meta name="description" content="Acompanhe seus treinos e veja sua evolução.">
+	<link rel="manifest" href="manifest.webmanifest">
+	<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="styles.css">
+	<title>Treino — seu ritmo, sua evolução</title>
+</head>
+<body>
+	<div class="app-shell">
+		<aside class="sidebar">
+			<a class="brand" href="#inicio"><span class="brand-mark">t.</span><span>treino<span class="brand-period">.</span></span></a>
+			<div class="side-label">MENU</div>
+			<nav class="nav-list" aria-label="Navegação principal">
+				<a class="nav-link active" href="#inicio"><span>⌂</span> Visão geral</a>
+				<a class="nav-link" href="#plano"><span>▤</span> Meu plano</a>
+				<a class="nav-link" href="#evolucao"><span>↗</span> Evolução</a>
+			</nav>
+			<div class="sidebar-note"><span class="note-icon">✳</span><p><strong>Um passo de cada vez.</strong><br>Consistência vence pressa.</p></div>
+			<div class="sidebar-foot">SEU ESPAÇO DE TREINO</div>
+		</aside>
+		<main id="inicio">
+			<header class="topbar"><div><span class="eyebrow">SEGUNDA-FEIRA, <span id="today-date"></span></span><h1>Vamos nessa<span class="accent">.</span></h1></div><button id="install-button" class="install-button" hidden>↓ <span>Instalar app</span></button><div class="profile-dot">T</div></header>
+			<section class="hero-card"><div class="hero-copy"><div class="hero-tag"><span class="live-dot"></span> SEU TREINO DE HOJE</div><h2 id="hero-title">Comece no seu ritmo.</h2><p id="hero-summary">Movimento feito hoje é progresso.</p><button id="start-workout" class="primary-button">Começar treino <span>→</span></button></div><div class="hero-art" aria-hidden="true"><div class="sun-disc"></div><div class="hero-number">01</div><div class="hero-line"></div><div class="hero-spark">✳</div><div class="hero-caption">SEU PRÓXIMO<br>PASSO COMEÇA AQUI</div></div><div class="hero-index">01 <span>/ 03</span></div></section>
+			<section class="stats-grid" aria-label="Resumo de atividade"><article class="stat-card"><div class="stat-top"><span>Treinos nesta semana</span><span class="stat-icon green">↗</span></div><strong id="week-count">0</strong><small>de 6 planejados</small><div class="mini-bars" id="week-bars" aria-hidden="true"></div></article><article class="stat-card"><div class="stat-top"><span>Séries registradas</span><span class="stat-icon orange">⌁</span></div><strong id="total-volume">0</strong><small>concluídas nos treinos</small><div class="volume-track"><i id="volume-progress"></i></div></article><article class="stat-card streak-card"><div class="stat-top"><span>Sequência atual</span><span class="stat-icon yellow">✳</span></div><strong id="streak-count">0 <small>dias</small></strong><small>Seu ritmo, sua conquista.</small><div class="streak-dots" id="streak-dots" aria-hidden="true"></div></article></section>
+			<section class="content-grid"><div class="panel plan-panel" id="plano"><div class="section-heading"><div><span class="eyebrow">ROTINA DA SEMANA</span><h2>Seu plano</h2></div><button id="edit-plan" class="text-button">Editar plano <span>↗</span></button></div><div class="day-tabs" id="day-tabs" role="tablist" aria-label="Dias de treino"></div><div id="workout-detail" class="workout-detail"></div></div><aside class="panel progress-panel" id="evolucao"><div class="section-heading"><div><span class="eyebrow">SEU CAMINHO</span><h2>Evolução</h2></div><span class="chart-mark">↗</span></div><div class="chart-summary"><strong id="chart-total">0</strong><span>treinos<br>concluídos</span></div><div class="chart" id="progress-chart" role="img" aria-label="Treinos concluídos nos últimos sete dias"></div><div class="chart-axis"><span>7 dias atrás</span><span>Hoje</span></div><div class="progress-foot"><span class="legend-dot"></span> Treinos concluídos <span id="chart-change" class="chart-change">Comece hoje</span></div><button class="history-button" id="history-button">Ver histórico <span>→</span></button></aside></section>
+			<footer>Feito para acompanhar você. <span>Seus dados ficam salvos neste aparelho.</span></footer>
+		</main>
+	</div>
+	<dialog id="session-dialog" class="modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">TREINO EM ANDAMENTO</span><h2 id="session-title">Treino A</h2></div><button class="close-button" aria-label="Fechar">×</button></form><div class="session-body" id="session-body"></div><div class="session-actions"><span id="session-progress">0 de 0 feitos</span><button id="finish-workout" class="primary-button">Concluir treino <span>✓</span></button></div></dialog>
+	<dialog id="edit-dialog" class="modal edit-modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">PERSONALIZE</span><h2>Seu plano</h2></div><button class="close-button" aria-label="Fechar">×</button></form><p class="modal-hint">Edite exercícios, séries e repetições. Separe os exercícios por linha neste formato: nome | séries | repetições</p><div id="edit-fields"></div><div class="session-actions"><button id="reset-plan" class="text-button">Restaurar plano base</button><button id="save-plan" class="primary-button">Salvar alterações <span>✓</span></button></div></dialog>
+	<dialog id="history-dialog" class="modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">SEU CAMINHO</span><h2>Histórico</h2></div><button class="close-button" aria-label="Fechar">×</button></form><div id="history-list" class="history-list"></div></dialog>
+	<script src="app.js" defer></script>
+</body>
+</html>

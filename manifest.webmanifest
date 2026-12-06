@@ -1,0 +1,11 @@
+{
+	"name": "Treino — seu ritmo, sua evolução",
+	"short_name": "Treino",
+	"description": "Acompanhe seus treinos e veja sua evolução.",
+	"start_url": "./",
+	"display": "standalone",
+	"background_color": "#0c1313",
+	"theme_color": "#0c1313",
+	"lang": "pt-BR",
+	"icons": [{"src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
+}
