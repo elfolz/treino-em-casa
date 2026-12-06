@@ -1,22 +1,28 @@
 const basePlan = {
-	A: { name: 'Treino A', focus: 'Bíceps e costas', duration: '25–35 min', rest: '60–120 s', exercises: [
-		{ name: 'Barra supinada · chin-up', sets: 3, reps: '6–12 repetições', cue: 'Palmas voltadas para você, mãos na largura dos ombros.', type: 'pull' },
-		{ name: 'Barra supinada fechada', sets: 2, reps: '6–10 repetições', cue: 'Aproxime as mãos e mantenha os cotovelos junto ao corpo.', type: 'pull' },
-		{ name: 'Barra pronada', sets: 2, reps: '5–10 repetições', cue: 'Palmas para frente; mantenha o tronco firme.', type: 'pull' },
-		{ name: 'Isometria de bíceps', sets: 2, reps: '15–30 segundos', cue: 'Segure no alto com cotovelos flexionados, sem balançar.', type: 'hold' }
-	] },
-	B: { name: 'Treino B', focus: 'Peitoral e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
-		{ name: 'Flexão tradicional', sets: 3, reps: '10–20 repetições', cue: 'Mãos um pouco além dos ombros; corpo alinhado.', type: 'push' },
-		{ name: 'Flexão diamante', sets: 3, reps: '6–12 repetições', cue: 'Mãos próximas, formando um diamante sob o peito.', type: 'push' },
-		{ name: 'Flexão declinada', sets: 2, reps: '8–15 repetições', cue: 'Pés em apoio elevado e estável; corpo alinhado.', type: 'push' },
-		{ name: 'Flexão esfinge', sets: 2, reps: '6–12 repetições', cue: 'Parta dos antebraços e estenda os cotovelos.', type: 'push' }
-	] },
-	C: { name: 'Treino C', focus: 'Ombros e estabilidade', duration: '25–35 min', rest: '60–120 s', exercises: [
-		{ name: 'Flexão Pike', sets: 2, reps: '6–12 repetições', cue: 'Quadril elevado em V invertido; desça a cabeça entre as mãos.', type: 'pike' },
-		{ name: 'Barra escapular', sets: 3, reps: '8–15 repetições', cue: 'Braços estendidos; mova as escápulas sem dobrar os cotovelos.', type: 'pull' },
-		{ name: 'Prancha com toque nos ombros', sets: 3, reps: '10–15 por lado', cue: 'Alterne toques sem deixar o quadril girar.', type: 'plank' },
-		{ name: 'Suspensão ativa', sets: 2, reps: '20–30 segundos', cue: 'Braços estendidos e ombros ativos, afastados das orelhas.', type: 'hang' }
-	] }
+	A: {
+		name: 'Treino A', focus: 'Bíceps e costas', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Barra supinada · chin-up', sets: 3, reps: '6–12 repetições', cue: 'Palmas voltadas para você, mãos na largura dos ombros.', type: 'pull' },
+			{ name: 'Barra supinada fechada', sets: 2, reps: '6–10 repetições', cue: 'Aproxime as mãos e mantenha os cotovelos junto ao corpo.', type: 'pull' },
+			{ name: 'Barra pronada', sets: 2, reps: '5–10 repetições', cue: 'Palmas para frente; mantenha o tronco firme.', type: 'pull' },
+			{ name: 'Isometria de bíceps', sets: 2, reps: '15–30 segundos', cue: 'Segure no alto com cotovelos flexionados, sem balançar.', type: 'hold' }
+		]
+	},
+	B: {
+		name: 'Treino B', focus: 'Peitoral e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Flexão tradicional', sets: 3, reps: '10–20 repetições', cue: 'Mãos um pouco além dos ombros; corpo alinhado.', type: 'push' },
+			{ name: 'Flexão diamante', sets: 3, reps: '6–12 repetições', cue: 'Mãos próximas, formando um diamante sob o peito.', type: 'push' },
+			{ name: 'Flexão declinada', sets: 2, reps: '8–15 repetições', cue: 'Pés em apoio elevado e estável; corpo alinhado.', type: 'push' },
+			{ name: 'Flexão esfinge', sets: 2, reps: '6–12 repetições', cue: 'Parta dos antebraços e estenda os cotovelos.', type: 'push' }
+		]
+	},
+	C: {
+		name: 'Treino C', focus: 'Ombros e estabilidade', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Flexão Pike', sets: 2, reps: '6–12 repetições', cue: 'Quadril elevado em V invertido; desça a cabeça entre as mãos.', type: 'pike' },
+			{ name: 'Barra escapular', sets: 3, reps: '8–15 repetições', cue: 'Braços estendidos; mova as escápulas sem dobrar os cotovelos.', type: 'pull' },
+			{ name: 'Prancha com toque nos ombros', sets: 3, reps: '10–15 por lado', cue: 'Alterne toques sem deixar o quadril girar.', type: 'plank' },
+			{ name: 'Suspensão ativa', sets: 2, reps: '20–30 segundos', cue: 'Braços estendidos e ombros ativos, afastados das orelhas.', type: 'hang' }
+		]
+	}
 }
 const bandExtras = [
 	{ name: 'Elevação lateral com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise no elástico e eleve os braços até a linha dos ombros.', type: 'band' },
@@ -421,7 +427,7 @@ if ('serviceWorker' in navigator && isLocalhost) {
 		if ('caches' in window) await Promise.all((await caches.keys()).filter(key => key.startsWith('treino-shell-')).map(key => caches.delete(key)))
 	})
 } else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-	window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+	window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }))
 }
 refresh()
 if (new URLSearchParams(location.search).get('rest') === '1') {
