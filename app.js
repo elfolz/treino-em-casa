@@ -1,20 +1,20 @@
 const basePlan = {
 	A: { name: 'Treino A', focus: 'Bíceps e costas', duration: '25–35 min', rest: '60–120 s', exercises: [
-		{ name: 'Barra supinada · chin-up', sets: 3, reps: '6–12 repetições', cue: 'Palmas voltadas para você, mãos na largura dos ombros.', type: 'pull', gif: 'chin-ups-narrow-parallel-grip' },
-		{ name: 'Barra supinada fechada', sets: 2, reps: '6–10 repetições', cue: 'Aproxime as mãos e mantenha os cotovelos junto ao corpo.', type: 'pull', gif: 'chin-ups-narrow-parallel-grip' },
-		{ name: 'Barra pronada', sets: 2, reps: '5–10 repetições', cue: 'Palmas para frente; mantenha o tronco firme.', type: 'pull', gif: 'pull-up' },
+		{ name: 'Barra supinada · chin-up', sets: 3, reps: '6–12 repetições', cue: 'Palmas voltadas para você, mãos na largura dos ombros.', type: 'pull' },
+		{ name: 'Barra supinada fechada', sets: 2, reps: '6–10 repetições', cue: 'Aproxime as mãos e mantenha os cotovelos junto ao corpo.', type: 'pull' },
+		{ name: 'Barra pronada', sets: 2, reps: '5–10 repetições', cue: 'Palmas para frente; mantenha o tronco firme.', type: 'pull' },
 		{ name: 'Isometria de bíceps', sets: 2, reps: '15–30 segundos', cue: 'Segure no alto com cotovelos flexionados, sem balançar.', type: 'hold' }
 	] },
 	B: { name: 'Treino B', focus: 'Peitoral e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
-		{ name: 'Flexão tradicional', sets: 3, reps: '10–20 repetições', cue: 'Mãos um pouco além dos ombros; corpo alinhado.', type: 'push', gif: 'push-up' },
-		{ name: 'Flexão diamante', sets: 3, reps: '6–12 repetições', cue: 'Mãos próximas, formando um diamante sob o peito.', type: 'push', gif: 'close-grip-push-up' },
-		{ name: 'Flexão declinada', sets: 2, reps: '8–15 repetições', cue: 'Pés em apoio elevado e estável; corpo alinhado.', type: 'push', gif: 'decline-push-up' },
-		{ name: 'Flexão esfinge', sets: 2, reps: '6–12 repetições', cue: 'Parta dos antebraços e estenda os cotovelos.', type: 'push', gif: 'push-up-on-lower-arms' }
+		{ name: 'Flexão tradicional', sets: 3, reps: '10–20 repetições', cue: 'Mãos um pouco além dos ombros; corpo alinhado.', type: 'push' },
+		{ name: 'Flexão diamante', sets: 3, reps: '6–12 repetições', cue: 'Mãos próximas, formando um diamante sob o peito.', type: 'push' },
+		{ name: 'Flexão declinada', sets: 2, reps: '8–15 repetições', cue: 'Pés em apoio elevado e estável; corpo alinhado.', type: 'push' },
+		{ name: 'Flexão esfinge', sets: 2, reps: '6–12 repetições', cue: 'Parta dos antebraços e estenda os cotovelos.', type: 'push' }
 	] },
 	C: { name: 'Treino C', focus: 'Ombros e estabilidade', duration: '25–35 min', rest: '60–120 s', exercises: [
 		{ name: 'Flexão Pike', sets: 2, reps: '6–12 repetições', cue: 'Quadril elevado em V invertido; desça a cabeça entre as mãos.', type: 'pike' },
-		{ name: 'Barra escapular', sets: 3, reps: '8–15 repetições', cue: 'Braços estendidos; mova as escápulas sem dobrar os cotovelos.', type: 'pull', gif: 'scapular-pull-up' },
-		{ name: 'Prancha com toque nos ombros', sets: 3, reps: '10–15 por lado', cue: 'Alterne toques sem deixar o quadril girar.', type: 'plank', gif: 'shoulder-tap' },
+		{ name: 'Barra escapular', sets: 3, reps: '8–15 repetições', cue: 'Braços estendidos; mova as escápulas sem dobrar os cotovelos.', type: 'pull' },
+		{ name: 'Prancha com toque nos ombros', sets: 3, reps: '10–15 por lado', cue: 'Alterne toques sem deixar o quadril girar.', type: 'plank' },
 		{ name: 'Suspensão ativa', sets: 2, reps: '20–30 segundos', cue: 'Braços estendidos e ombros ativos, afastados das orelhas.', type: 'hang' }
 	] }
 }
@@ -23,18 +23,40 @@ const bandExtras = [
 	{ name: 'Band pull-apart', sets: 3, reps: '12–20 repetições', cue: 'Braços à frente; afaste as mãos e aperte as escápulas.', type: 'band' },
 	{ name: 'Face pull com elástico', sets: 3, reps: '12–15 repetições', cue: 'Puxe em direção ao rosto; ancore apenas em suporte seguro.', type: 'band' }
 ]
-const schedule = [
-	{ day: 'Seg', key: 'A' }, { day: 'Ter', key: 'B' }, { day: 'Qua', key: 'C' }, { day: 'Qui', key: 'A' }, { day: 'Sex', key: 'B' }, { day: 'Sáb', key: 'C' }, { day: 'Dom', key: 'R' }
-]
+const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 const storageKeys = { plan: 'treino.plan.v1', history: 'treino.history.v1', measures: 'treino.measures.v1' }
+const restStorageKey = 'treino.rest-days.v1'
+const videoGuides = {
+	'Barra supinada · chin-up': 'Oi3bW9nQmGI',
+	'Barra supinada fechada': 'qVztO-F-IwI',
+	'Barra pronada': '9yVGh3XbJ34',
+	'Isometria de bíceps': 'cUNOhNDgPp4',
+	'Flexão tradicional': 'WDIpL0pjun0',
+	'Flexão diamante': 'wFxYfGVyyl0',
+	'Flexão declinada': 'x3XztsyxHp4',
+	'Flexão esfinge': 'z3JnvTYlCUw',
+	'Flexão Pike': '2b5t0Cu2nQI',
+	'Barra escapular': 'mrM1UaOGM_k',
+	'Prancha com toque nos ombros': '64gczgVknJU',
+	'Suspensão ativa': 'rwCW8Q-odQY',
+	'Elevação lateral com elástico': 'kn-E0-o4zV0',
+	'Band pull-apart': 'dCs16tqdQoo',
+	'Face pull com elástico': 'S_KrEHpnF5M'
+}
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 let plan = read(storageKeys.plan, basePlan)
 let history = read(storageKeys.history, [])
 let measurements = read(storageKeys.measures, [])
+let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
+restSettings.weekly ||= {}
+restSettings.overrides ||= {}
 bandExtras.splice(0, bandExtras.length, ...read('treino.band-extras.v1', bandExtras))
 let selectedDay = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
 let session = null
 let deferredInstall = null
+let restDraft = null
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 
 const el = (selector, root = document) => root.querySelector(selector)
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
@@ -42,6 +64,25 @@ const localDate = date => { const d = new Date(date); return new Date(d.getTime(
 const today = () => localDate(new Date())
 const dateLabel = (value, options = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('pt-BR', options).format(new Date(`${value}T12:00:00`))
 const weekStart = (value = new Date()) => { const d = new Date(value); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d }
+const weekKey = (value = new Date()) => localDate(weekStart(value))
+const dayIndex = value => (value.getDay() + 6) % 7
+const restDayFor = (value, settings = restSettings) => Number(settings.weekly[weekKey(value)] ?? 6)
+const isRestDate = (value, settings = restSettings) => {
+	const key = typeof value === 'string' ? value : localDate(value)
+	if (Object.hasOwn(settings.overrides, key)) return settings.overrides[key]
+	const date = new Date(`${key}T12:00:00`)
+	return dayIndex(date) === restDayFor(date, settings)
+}
+function getSchedule(value = new Date()) {
+	const monday = weekStart(value)
+	let workoutIndex = 0
+	return weekdays.map((day, index) => {
+		const date = new Date(monday)
+		date.setDate(date.getDate() + index)
+		const key = isRestDate(date) ? 'R' : ['A', 'B', 'C', 'A', 'B', 'C'][workoutIndex++ % 6]
+		return { day, key, date: localDate(date) }
+	})
+}
 const getWorkout = key => key === 'R' ? null : plan[key]
 const completedOn = date => history.some(item => item.date === date)
 
@@ -58,38 +99,42 @@ function demoSVG(type) {
 	return `<svg viewBox="0 0 80 70" aria-hidden="true">${scenes[type] || scenes.push}</svg>`
 }
 
-function demo(exercise, label = 'DEMONSTRAÇÃO') {
+function demo(exercise) {
 	const type = exercise.type
-	const gif = exercise.gif ? `<img class="demo-gif" src="https://d3d2ynhodh9o1z.cloudfront.net/exercises/${escapeHTML(exercise.gif)}.gif" alt="Demonstração animada de ${escapeHTML(exercise.name)}" loading="lazy" onload="this.parentElement.classList.add('has-gif')" onerror="this.remove()"><a class="demo-credit" href="https://www.ffocus.me/exercise/${escapeHTML(exercise.gif)}" target="_blank" rel="noopener noreferrer" aria-label="GIF de ${escapeHTML(exercise.name)} via FitFocus">GIF · FitFocus ↗</a>` : ''
-	return `<div class="demo ${escapeHTML(type)}">${gif}${demoSVG(type)}<span class="demo-label">${label}</span></div>`
+	const guide = videoGuides[exercise.name]
+	const video = guide ? `<iframe class="demo-video" src="https://www.youtube-nocookie.com/embed/${escapeHTML(guide)}?controls=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&hl=pt-BR&iv_load_policy=3&playsinline=1&rel=0" title="Demonstração de ${escapeHTML(exercise.name)} no YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><button class="demo-playback" type="button" data-video-toggle aria-label="Reproduzir vídeo de ${escapeHTML(exercise.name)}"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração completa no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
+	return `<div class="demo ${escapeHTML(type)}">${video || demoSVG(type)}</div>`
 }
 
 function renderDate() {
 	const d = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 	el('#today-date').textContent = d.toLocaleUpperCase('pt-BR')
-	const todayWorkout = schedule[(new Date().getDay() + 6) % 7]
+	el('#rest-summary').textContent = weekdayNames[restDayFor(new Date())]
+	const todayWorkout = getSchedule()[dayIndex(new Date())]
 	const workout = getWorkout(todayWorkout.key)
 	el('#hero-title').textContent = workout ? `${workout.name} · ${workout.focus}.` : 'Dia de recuperar.'
 	el('#hero-summary').textContent = workout ? `${workout.exercises.length} exercícios · ${workout.duration} · respeite seu ritmo.` : 'Descanse. A recuperação também faz parte do treino.'
-	el('#start-workout').innerHTML = workout ? 'Começar treino <span>→</span>' : 'Ver meu plano <span>→</span>'
+	el('#start-workout').innerHTML = workout ? 'Começar treino <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>' : 'Ver meu plano <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>'
 }
 
 function renderTabs() {
 	const root = el('#day-tabs')
+	const schedule = getSchedule()
 	root.innerHTML = schedule.map((item, index) => {
 		const done = history.some(entry => entry.date === today() && entry.key === item.key)
 		const marker = item.key === 'R' ? 'off' : item.key
-		return `<button class="day-tab ${index === selectedDay ? 'active' : ''} ${done ? 'complete' : ''}" role="tab" aria-selected="${index === selectedDay}" data-day="${index}"><b>${item.day}</b><small>${done ? '✓' : marker}</small></button>`
+		return `<button class="day-tab ${index === selectedDay ? 'active' : ''} ${done ? 'complete' : ''}" role="tab" aria-selected="${index === selectedDay}" data-day="${index}"><b>${item.day}</b><small>${done ? '<span class="material-symbols-outlined" aria-label="Concluído">check</span>' : marker}</small></button>`
 	}).join('')
 	root.querySelectorAll('.day-tab').forEach(button => button.addEventListener('click', () => { selectedDay = Number(button.dataset.day); renderTabs(); renderWorkout() }))
 }
 
 function renderWorkout() {
+	const schedule = getSchedule()
 	const item = schedule[selectedDay]
 	const workout = getWorkout(item.key)
 	const root = el('#workout-detail')
 	if (!workout) {
-		root.innerHTML = `<div class="workout-meta"><strong>Domingo · Recuperação</strong><span>Mobilidade leve ou descanso</span></div><div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma bem e retome o ciclo quando estiver recuperado. Se houver dor articular ou fadiga persistente, descanse mais.</p></div>`
+		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Mobilidade leve ou descanso</span></div><div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma bem e retome o ciclo quando estiver recuperado. Se houver dor articular ou fadiga persistente, descanse mais.</p></div>`
 		return
 	}
 	const extras = item.key === 'C' ? bandExtras : []
@@ -120,6 +165,108 @@ function renderStats() {
 	el('#chart-change').textContent = history.length ? `${history.length} no total` : 'Comece hoje'
 }
 
+function renderRestPlanner() {
+	const currentWeek = weekKey()
+	const selectedWeekday = Number(restDraft.weekly[currentWeek] ?? 6)
+	const startLabel = dateLabel(currentWeek, { day: 'numeric', month: 'long' })
+	const endDate = new Date(`${currentWeek}T12:00:00`)
+	endDate.setDate(endDate.getDate() + 6)
+	el('#rest-week-label').textContent = `Semana de ${startLabel} a ${dateLabel(localDate(endDate), { day: 'numeric', month: 'long' })}`
+	el('#rest-week-days').innerHTML = weekdays.map((day, index) => `<button class="rest-day-option ${index === selectedWeekday ? 'selected' : ''}" type="button" data-rest-weekday="${index}" aria-pressed="${index === selectedWeekday}"><span>${day}</span><small>${weekdayNames[index]}</small></button>`).join('')
+	el('#rest-week-days').querySelectorAll('[data-rest-weekday]').forEach(button => button.addEventListener('click', () => {
+		restDraft.weekly[currentWeek] = Number(button.dataset.restWeekday)
+		renderRestPlanner()
+	}))
+	const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth()
+	el('#rest-month-title').textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(calendarMonth)
+	const first = new Date(year, month, 1)
+	const daysInMonth = new Date(year, month + 1, 0).getDate()
+	const blanks = Array.from({ length: dayIndex(first) }, () => '<span class="calendar-empty" aria-hidden="true"></span>')
+	const cells = Array.from({ length: daysInMonth }, (_, index) => {
+		const date = new Date(year, month, index + 1, 12)
+		const key = localDate(date)
+		const rest = isRestDate(key, restDraft)
+		const todayClass = key === today() ? 'today' : ''
+		return `<button class="calendar-day ${rest ? 'rest' : ''} ${todayClass}" type="button" role="gridcell" data-calendar-date="${key}" aria-pressed="${rest}" aria-label="${dateLabel(key, { weekday: 'long', day: 'numeric', month: 'long' })}${rest ? ', dia de folga' : ''}">${index + 1}</button>`
+	})
+	el('#rest-calendar').innerHTML = [...blanks, ...cells].join('')
+	el('#rest-calendar').querySelectorAll('[data-calendar-date]').forEach(button => button.addEventListener('click', () => {
+		const key = button.dataset.calendarDate
+		const date = new Date(`${key}T12:00:00`)
+		const nextRest = !isRestDate(key, restDraft)
+		const followsWeeklyDay = dayIndex(date) === restDayFor(date, restDraft)
+		if (nextRest === followsWeeklyDay) delete restDraft.overrides[key]
+		else restDraft.overrides[key] = nextRest
+		renderRestPlanner()
+	}))
+	const notifications = el('#enable-notifications')
+	notifications.hidden = !('Notification' in window) || Notification.permission === 'granted'
+	if ('Notification' in window && Notification.permission === 'denied') {
+		notifications.disabled = true
+		notifications.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">notifications_off</span><span>Notificações bloqueadas no navegador</span>'
+	} else {
+		notifications.disabled = false
+		notifications.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">notifications_active</span><span>Ativar lembretes de segunda</span>'
+	}
+}
+
+function openRestPlanner(fromReminder = false) {
+	const dialog = el('#rest-dialog')
+	if (dialog.open) return
+	restDraft = structuredClone(restSettings)
+	restDraft.weekly[weekKey()] ??= 6
+	calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+	el('#rest-intro').textContent = fromReminder
+		? 'Segunda-feira: defina o dia do trabalho presencial desta semana. Você pode alterar depois ou marcar outras folgas no calendário.'
+		: 'Escolha o dia do trabalho presencial desta semana. No calendário, toque em datas para marcar uma folga específica ou alterar a folga semanal.'
+	renderRestPlanner()
+	dialog.showModal()
+}
+
+function saveRestPlanner() {
+	restSettings = restDraft
+	localStorage.setItem(restStorageKey, JSON.stringify(restSettings))
+	restDraft = null
+	el('#rest-dialog').close()
+	refresh()
+}
+
+async function showRestReminder() {
+	if (!('Notification' in window) || Notification.permission !== 'granted') return false
+	const options = { body: 'Toque para escolher ou alterar seu dia de descanso desta semana.', tag: 'weekly-rest-day', data: { route: './?rest=1' } }
+	try {
+		if ('serviceWorker' in navigator && !isLocalhost) {
+			const registration = await navigator.serviceWorker.ready
+			await registration.showNotification('Qual será sua folga esta semana?', options)
+		} else {
+			const notification = new Notification('Qual será sua folga esta semana?', options)
+			notification.onclick = () => { window.focus(); openRestPlanner(true); notification.close() }
+		}
+		return true
+	} catch {
+		return false
+	}
+}
+
+async function checkWeeklyRestReminder() {
+	const now = new Date()
+	if (now.getDay() !== 1) return
+	const currentWeek = weekKey(now)
+	if (localStorage.getItem('treino.rest-reminder-week.v1') === currentWeek) return
+	if ('Notification' in window && Notification.permission === 'granted' && await showRestReminder()) {
+		localStorage.setItem('treino.rest-reminder-week.v1', currentWeek)
+		return
+	}
+	localStorage.setItem('treino.rest-reminder-week.v1', currentWeek)
+	openRestPlanner(true)
+}
+
+async function enableRestReminders() {
+	if (!('Notification' in window)) return
+	await Notification.requestPermission()
+	renderRestPlanner()
+}
+
 function openSession(key, focusIndex = -1) {
 	const workout = getWorkout(key)
 	if (!workout) return
@@ -133,7 +280,7 @@ function openSession(key, focusIndex = -1) {
 
 function renderSession() {
 	const root = el('#session-body')
-	root.innerHTML = session.exercises.map((exercise, exerciseIndex) => `<article class="session-exercise">${demo(exercise, 'MOVIMENTO')}<div><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p><div class="set-controls">${Array.from({ length: exercise.sets }, (_, setIndex) => `<label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label>`).join('')}</div><div class="measurement-row">${session.checks[exerciseIndex].map((checked, setIndex) => checked ? `<label>Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: 8 reps" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label>` : '').join('')}</div></div></article>`).join('')
+	root.innerHTML = session.exercises.map((exercise, exerciseIndex) => `<article class="session-exercise">${demo(exercise)}<div><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p><div class="set-controls">${Array.from({ length: exercise.sets }, (_, setIndex) => `<label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label>`).join('')}</div><div class="measurement-row">${session.checks[exerciseIndex].map((checked, setIndex) => checked ? `<label>Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: 8 reps" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label>` : '').join('')}</div></div></article>`).join('')
 	root.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', () => {
 		const exerciseIndex = Number(input.dataset.exercise), setIndex = Number(input.dataset.set)
 		session.checks[exerciseIndex][setIndex] = input.checked
@@ -177,7 +324,7 @@ function savePlan() {
 		const parsed = lines.map(line => {
 			const [name, setsText = '3', reps = '8–12 repetições'] = line.split('|').map(part => part.trim())
 			const original = [...basePlan[key].exercises, ...(key === 'C' ? bandExtras : [])].find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
-			return { name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: 'Faça o movimento com controle e amplitude confortável.', type: /barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push', ...(original?.gif ? { gif: original.gif } : {}) }
+			return { name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: 'Faça o movimento com controle e amplitude confortável.', type: /barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push' }
 		})
 		next[key].exercises = parsed.filter(exercise => key !== 'C' || !bandExtras.some(extra => extra.name.toLowerCase() === exercise.name.toLowerCase()))
 		if (key === 'C') bandExtras.splice(0, bandExtras.length, ...parsed.filter(exercise => !basePlan.C.exercises.some(base => base.name.toLowerCase() === exercise.name.toLowerCase())))
@@ -216,8 +363,8 @@ function openHistory() {
 function refresh() { renderDate(); renderTabs(); renderWorkout(); renderStats() }
 
 el('#start-workout').addEventListener('click', () => {
-	const key = schedule[(new Date().getDay() + 6) % 7].key
-	if (key === 'R') { selectedDay = 6; renderTabs(); renderWorkout(); el('#plano').scrollIntoView({ behavior: 'smooth' }); return }
+	const key = getSchedule()[dayIndex(new Date())].key
+	if (key === 'R') { selectedDay = dayIndex(new Date()); renderTabs(); renderWorkout(); el('#plano').scrollIntoView({ behavior: 'smooth' }); return }
 	openSession(key)
 })
 el('#edit-plan').addEventListener('click', editPlan)
@@ -225,10 +372,64 @@ el('#save-plan').addEventListener('click', savePlan)
 el('#reset-plan').addEventListener('click', resetPlan)
 el('#finish-workout').addEventListener('click', finishWorkout)
 el('#history-button').addEventListener('click', openHistory)
+el('#rest-settings').addEventListener('click', () => openRestPlanner())
+el('#save-rest-settings').addEventListener('click', saveRestPlanner)
+el('#enable-notifications').addEventListener('click', enableRestReminders)
+el('#rest-prev-month').addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() - 1); renderRestPlanner() })
+el('#rest-next-month').addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() + 1); renderRestPlanner() })
 el('#session-dialog').addEventListener('click', event => { if (event.target === el('#session-dialog')) el('#session-dialog').close() })
 el('#edit-dialog').addEventListener('click', event => { if (event.target === el('#edit-dialog')) el('#edit-dialog').close() })
 el('#history-dialog').addEventListener('click', event => { if (event.target === el('#history-dialog')) el('#history-dialog').close() })
+el('#rest-dialog').addEventListener('click', event => { if (event.target === el('#rest-dialog')) { restDraft = null; el('#rest-dialog').close() } })
+window.addEventListener('message', event => {
+	if (event.data?.type === 'OPEN_REST_PLANNER') openRestPlanner(true)
+})
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeeklyRestReminder() })
+window.addEventListener('pageshow', checkWeeklyRestReminder)
+document.addEventListener('click', event => {
+	const button = event.target.closest('[data-video-toggle]')
+	if (!button) return
+	const iframe = button.closest('.demo')?.querySelector('.demo-video')
+	if (!iframe?.contentWindow) return
+	const playing = button.dataset.playing === 'true'
+	const nextState = !playing
+	iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: nextState ? 'playVideo' : 'pauseVideo', args: [] }), '*')
+	button.dataset.playing = String(nextState)
+	button.setAttribute('aria-label', `${nextState ? 'Pausar' : 'Reproduzir'} vídeo de demonstração`)
+	button.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${nextState ? 'pause' : 'play_arrow'}</span>`
+})
+document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', event => {
+	event.preventDefault()
+	const target = document.getElementById(link.hash.slice(1))
+	if (!target) return
+	document.querySelectorAll('.nav-link').forEach(item => {
+		const active = item === link
+		item.classList.toggle('active', active)
+		if (active) item.setAttribute('aria-current', 'location')
+		else item.removeAttribute('aria-current')
+	})
+	if (window.location.hash !== link.hash) window.history.pushState(null, '', link.hash)
+	target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}))
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstall = event; el('#install-button').hidden = false })
 el('#install-button').addEventListener('click', async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; el('#install-button').hidden = true })
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+const isLocalhost = ['localhost', '::1'].includes(location.hostname) || location.hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(location.hostname)
+if ('serviceWorker' in navigator && isLocalhost) {
+	window.addEventListener('load', async () => {
+		const registrations = await navigator.serviceWorker.getRegistrations()
+		await Promise.all(registrations.filter(registration => [registration.active, registration.waiting, registration.installing].some(worker => worker?.scriptURL === new URL('./sw.js', location.href).href)).map(registration => registration.unregister()))
+		if ('caches' in window) await Promise.all((await caches.keys()).filter(key => key.startsWith('treino-shell-')).map(key => caches.delete(key)))
+	})
+} else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+	window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+}
 refresh()
+if (new URLSearchParams(location.search).get('rest') === '1') {
+	const url = new URL(location.href)
+	url.searchParams.delete('rest')
+	window.history.replaceState(null, '', `${url.pathname}${url.hash}`)
+	openRestPlanner(true)
+} else {
+	checkWeeklyRestReminder()
+}
+window.setInterval(checkWeeklyRestReminder, 60_000)

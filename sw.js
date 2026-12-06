@@ -1,4 +1,4 @@
-const CACHE = 'treino-shell-v2'
+const CACHE = 'treino-shell-v10'
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/icon.svg']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
@@ -7,6 +7,19 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
 	event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))))
 	self.clients.claim()
+})
+self.addEventListener('notificationclick', event => {
+	event.notification.close()
+	const targetUrl = new URL('./?rest=1', self.registration.scope).href
+	event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+		const client = clients.find(item => new URL(item.url).origin === self.location.origin)
+		if (client) {
+			await client.focus()
+			client.postMessage({ type: 'OPEN_REST_PLANNER' })
+			return
+		}
+		return self.clients.openWindow(targetUrl)
+	}))
 })
 self.addEventListener('fetch', event => {
 	if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return
