@@ -1,54 +1,42 @@
 const basePlan = {
 	A: {
-		name: 'Treino A', focus: 'Bíceps e costas', duration: '25–35 min', rest: '60–120 s', exercises: [
-			{ name: 'Barra supinada · chin-up', sets: 3, reps: '6–12 repetições', cue: 'Palmas voltadas para você, mãos na largura dos ombros.', type: 'pull' },
-			{ name: 'Barra supinada fechada', sets: 2, reps: '6–10 repetições', cue: 'Aproxime as mãos e mantenha os cotovelos junto ao corpo.', type: 'pull' },
-			{ name: 'Barra pronada', sets: 2, reps: '5–10 repetições', cue: 'Palmas para frente; mantenha o tronco firme.', type: 'pull' },
-			{ name: 'Isometria de bíceps', sets: 2, reps: '15–30 segundos', cue: 'Segure no alto com cotovelos flexionados, sem balançar.', type: 'hold' }
+		name: 'Treino A', focus: 'Peito, ombros e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Flexão', sets: 3, reps: '8–15 repetições', cue: 'Mantenha o corpo alinhado e desça com controle. Sem faixa; use uma faixa nas costas se ficar fácil.', type: 'push' },
+			{ name: 'Supino no chão com elástico', sets: 3, reps: '10–15 repetições', cue: 'Passe a faixa pelas costas e empurre as mãos para cima. Comece com a faixa amarela ou verde.', type: 'band' },
+			{ name: 'Desenvolvimento de ombros com elástico', sets: 2, reps: '10–15 repetições', cue: 'Pise no centro da faixa e empurre acima da cabeça sem arquear as costas. Comece com a verde.', type: 'band' },
+			{ name: 'Elevação lateral com elástico', sets: 2, reps: '12–20 repetições', cue: 'Eleve até a linha dos ombros, com controle. Use a faixa verde se a resistência permitir boa técnica.', type: 'band' },
+			{ name: 'Extensão de tríceps com elástico', sets: 2, reps: '10–15 repetições', cue: 'Estenda os cotovelos sem movimentar os ombros. Comece com a verde.', type: 'band' }
 		]
 	},
 	B: {
-		name: 'Treino B', focus: 'Peitoral e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
-			{ name: 'Flexão tradicional', sets: 3, reps: '10–20 repetições', cue: 'Mãos um pouco além dos ombros; corpo alinhado.', type: 'push' },
-			{ name: 'Flexão diamante', sets: 3, reps: '6–12 repetições', cue: 'Mãos próximas, formando um diamante sob o peito.', type: 'push' },
-			{ name: 'Flexão declinada', sets: 2, reps: '8–15 repetições', cue: 'Pés em apoio elevado e estável; corpo alinhado.', type: 'push' },
-			{ name: 'Flexão esfinge', sets: 2, reps: '6–12 repetições', cue: 'Parta dos antebraços e estenda os cotovelos.', type: 'push' }
+		name: 'Treino B', focus: 'Costas e bíceps', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Barra supinada', sets: 3, reps: '5–10 repetições', cue: 'Palmas voltadas para você. Faça sem faixa ou use assistência se necessário.', type: 'pull' },
+			{ name: 'Remada com elástico', sets: 3, reps: '10–15 repetições', cue: 'Puxe os cotovelos para trás e mantenha o tronco firme. Comece com a faixa amarela.', type: 'band' },
+			{ name: 'Rosca direta com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha os cotovelos junto ao corpo. Use a verde ou amarela conforme o esforço.', type: 'band' },
+			{ name: 'Rosca martelo com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha as palmas voltadas uma para a outra. Comece com a faixa verde.', type: 'band' }
 		]
 	},
 	C: {
-		name: 'Treino C', focus: 'Ombros e estabilidade', duration: '25–35 min', rest: '60–120 s', exercises: [
-			{ name: 'Flexão Pike', sets: 2, reps: '6–12 repetições', cue: 'Quadril elevado em V invertido; desça a cabeça entre as mãos.', type: 'pike' },
-			{ name: 'Barra escapular', sets: 3, reps: '8–15 repetições', cue: 'Braços estendidos; mova as escápulas sem dobrar os cotovelos.', type: 'pull' },
-			{ name: 'Prancha com toque nos ombros', sets: 3, reps: '10–15 por lado', cue: 'Alterne toques sem deixar o quadril girar.', type: 'plank' },
-			{ name: 'Suspensão ativa', sets: 2, reps: '20–30 segundos', cue: 'Braços estendidos e ombros ativos, afastados das orelhas.', type: 'hang' }
+		name: 'Treino C', focus: 'Pernas e abdômen', duration: '25–35 min', rest: '60–120 s', exercises: [
+			{ name: 'Agachamento com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise na faixa e mantenha-a apoiada nos ombros. Comece com a amarela ou preta.', type: 'band' },
+			{ name: 'Terra romeno com elástico', sets: 3, reps: '10–15 repetições', cue: 'Leve o quadril para trás com a coluna neutra. Comece com a amarela ou preta.', type: 'band' },
+			{ name: 'Afundo', sets: 2, reps: '10 por perna', cue: 'Desça com controle e mantenha o joelho alinhado ao pé. Sem faixa.', type: 'push' },
+			{ name: 'Prancha', sets: 2, reps: '30–45 segundos', cue: 'Mantenha o corpo alinhado e respire sem prender o ar.', type: 'plank' },
+			{ name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' }
 		]
 	}
 }
-const bandExtras = [
-	{ name: 'Elevação lateral com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise no elástico e eleve os braços até a linha dos ombros.', type: 'band' },
-	{ name: 'Band pull-apart', sets: 3, reps: '12–20 repetições', cue: 'Braços à frente; afaste as mãos e aperte as escápulas.', type: 'band' },
-	{ name: 'Face pull com elástico', sets: 3, reps: '12–15 repetições', cue: 'Puxe em direção ao rosto; ancore apenas em suporte seguro.', type: 'band' }
-]
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
-const storageKeys = { plan: 'treino.plan.v1', history: 'treino.history.v1', measures: 'treino.measures.v1' }
-const restStorageKey = 'treino.rest-days.v1'
+const storageKeys = { plan: 'treino.plan.v2', history: 'treino.history.v1', measures: 'treino.measures.v1' }
+const restStorageKey = 'treino.rest-days.v2'
 const videoGuides = {
-	'Barra supinada · chin-up': 'Oi3bW9nQmGI',
-	'Barra supinada fechada': 'qVztO-F-IwI',
-	'Barra pronada': '9yVGh3XbJ34',
-	'Isometria de bíceps': 'cUNOhNDgPp4',
-	'Flexão tradicional': 'WDIpL0pjun0',
-	'Flexão diamante': 'wFxYfGVyyl0',
-	'Flexão declinada': 'x3XztsyxHp4',
-	'Flexão esfinge': 'z3JnvTYlCUw',
-	'Flexão Pike': '2b5t0Cu2nQI',
-	'Barra escapular': 'mrM1UaOGM_k',
-	'Prancha com toque nos ombros': '64gczgVknJU',
-	'Suspensão ativa': 'rwCW8Q-odQY',
-	'Elevação lateral com elástico': 'kn-E0-o4zV0',
-	'Band pull-apart': 'dCs16tqdQoo',
-	'Face pull com elástico': 'S_KrEHpnF5M'
+	'Flexão': 'IODxDxX7oi4',
+	'Supino no chão com elástico': 'WKc2lEP7QoE',
+	'Desenvolvimento de ombros com elástico': 'Y4Q93V0lEQ4',
+	'Barra supinada': 'Oi3bW9nQmGI',
+	'Remada com elástico': 'H1gynQCzeBw',
+	'Agachamento com elástico': 'RWlsnA7TANY'
 }
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 let plan = read(storageKeys.plan, basePlan)
@@ -57,7 +45,6 @@ let measurements = read(storageKeys.measures, [])
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
 restSettings.weekly ||= {}
 restSettings.overrides ||= {}
-bandExtras.splice(0, bandExtras.length, ...read('treino.band-extras.v1', bandExtras))
 let selectedDay = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
 let session = null
 let deferredInstall = null
@@ -139,13 +126,15 @@ function renderWorkout() {
 	const item = schedule[selectedDay]
 	const workout = getWorkout(item.key)
 	const root = el('#workout-detail')
+	const morningWalk = item.key === 'R'
+		? '<div class="progression"><strong>Manhã · descanso</strong><p>Domingo é dia de descanso. Se quiser, faça apenas mobilidade leve e confortável.</p></div>'
+		: '<div class="progression"><strong>Manhã · caminhada leve · 15–20 min</strong><p>Mantenha um ritmo confortável, sem transformar a caminhada em outra sessão intensa. <a href="https://www.youtube.com/watch?v=yFLk7mscFs4" target="_blank" rel="noopener noreferrer">Abrir demonstração de caminhada indoor sem saltos</a></p></div>'
 	if (!workout) {
-		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Mobilidade leve ou descanso</span></div><div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma bem e retome o ciclo quando estiver recuperado. Se houver dor articular ou fadiga persistente, descanse mais.</p></div>`
+		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Recuperação</span></div>${morningWalk}<div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma 7–9 horas quando possível. Se a recuperação piorar ou houver fadiga persistente, troque uma sessão de força por descanso.</p></div>`
 		return
 	}
-	const extras = item.key === 'C' ? bandExtras : []
-	const exercises = [...workout.exercises, ...extras]
-	root.innerHTML = `<div class="workout-meta"><strong>${workout.name} · ${workout.focus}</strong><span>${workout.duration} &nbsp;·&nbsp; pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Progressão · 8 semanas</strong><p>Semanas 1–2: 2 séries por exercício. Semanas 3–4: séries completas. Semanas 5–6: aumente repetições aos poucos. Semanas 7–8: torne o movimento mais difícil. Desça controlando por 2–3 s e pare com 1–3 repetições em reserva.</p></div><div class="progression"><strong>Se ainda não faz barra fixa</strong><p>Use barras negativas: alcance o alto com apoio firme e desça devagar em 3–5 s. A Super Band ajuda na progressão; use ponto de ancoragem seguro.</p></div>`
+	const exercises = workout.exercises
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
 }
 
@@ -223,8 +212,8 @@ function openRestPlanner(fromReminder = false) {
 	restDraft.weekly[weekKey()] ??= 6
 	calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 	el('#rest-intro').textContent = fromReminder
-		? 'Segunda-feira: defina o dia do trabalho presencial desta semana. Você pode alterar depois ou marcar outras folgas no calendário.'
-		: 'Escolha o dia do trabalho presencial desta semana. No calendário, toque em datas para marcar uma folga específica ou alterar a folga semanal.'
+		? 'A folga padrão é domingo. Se precisar de outro dia de recuperação nesta semana, escolha abaixo ou marque uma data no calendário.'
+		: 'A rotina prevê descanso aos domingos. Se precisar ajustar sua recuperação, escolha outro dia ou marque uma folga específica no calendário.'
 	renderRestPlanner()
 	dialog.showModal()
 }
@@ -276,7 +265,7 @@ async function enableRestReminders() {
 function openSession(key, focusIndex = -1) {
 	const workout = getWorkout(key)
 	if (!workout) return
-	const exercises = [...workout.exercises, ...(key === 'C' ? bandExtras : [])]
+	const exercises = workout.exercises
 	session = { key, workout, exercises, checks: exercises.map(exercise => Array(exercise.sets).fill(false)), logs: exercises.map(exercise => Array(exercise.sets).fill(null)), started: Date.now() }
 	el('#session-title').textContent = `${workout.name} · ${workout.focus}`
 	renderSession()
@@ -318,7 +307,7 @@ function finishWorkout() {
 
 function editPlan() {
 	const root = el('#edit-fields')
-	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${plan[key].name} · ${plan[key].focus}</label><textarea id="plan-${key}" data-plan="${key}">${plan[key].exercises.map(exercise => `${exercise.name} | ${exercise.sets} | ${exercise.reps}`).join('\n')}${key === 'C' ? `\n${bandExtras.map(exercise => `${exercise.name} | ${exercise.sets} | ${exercise.reps}`).join('\n')}` : ''}</textarea></div>`).join('')
+	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${plan[key].name} · ${plan[key].focus}</label><textarea id="plan-${key}" data-plan="${key}">${plan[key].exercises.map(exercise => `${exercise.name} | ${exercise.sets} | ${exercise.reps}`).join('\n')}</textarea></div>`).join('')
 	el('#edit-dialog').showModal()
 }
 
@@ -329,15 +318,13 @@ function savePlan() {
 		if (!lines.length) { alert(`Mantenha ao menos um exercício no Treino ${key}.`); return }
 		const parsed = lines.map(line => {
 			const [name, setsText = '3', reps = '8–12 repetições'] = line.split('|').map(part => part.trim())
-			const original = [...basePlan[key].exercises, ...(key === 'C' ? bandExtras : [])].find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
-			return { name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: 'Faça o movimento com controle e amplitude confortável.', type: /barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push' }
+			const original = basePlan[key].exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
+			return { ...original, name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: original?.cue || 'Faça o movimento com controle e amplitude confortável.', type: original?.type || (/barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push') }
 		})
-		next[key].exercises = parsed.filter(exercise => key !== 'C' || !bandExtras.some(extra => extra.name.toLowerCase() === exercise.name.toLowerCase()))
-		if (key === 'C') bandExtras.splice(0, bandExtras.length, ...parsed.filter(exercise => !basePlan.C.exercises.some(base => base.name.toLowerCase() === exercise.name.toLowerCase())))
+		next[key].exercises = parsed
 	}
 	plan = next
 	localStorage.setItem(storageKeys.plan, JSON.stringify(plan))
-	localStorage.setItem('treino.band-extras.v1', JSON.stringify(bandExtras))
 	el('#edit-dialog').close()
 	refresh()
 }
@@ -345,9 +332,7 @@ function savePlan() {
 function resetPlan() {
 	if (!confirm('Restaurar o plano original sugerido?')) return
 	plan = structuredClone(basePlan)
-	bandExtras.splice(0, bandExtras.length, { name: 'Elevação lateral com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise no elástico e eleve os braços até a linha dos ombros.', type: 'band' }, { name: 'Band pull-apart', sets: 3, reps: '12–20 repetições', cue: 'Braços à frente; afaste as mãos e aperte as escápulas.', type: 'band' }, { name: 'Face pull com elástico', sets: 3, reps: '12–15 repetições', cue: 'Puxe em direção ao rosto; ancore apenas em suporte seguro.', type: 'band' })
 	localStorage.removeItem(storageKeys.plan)
-	localStorage.removeItem('treino.band-extras.v1')
 	el('#edit-dialog').close()
 	refresh()
 }
