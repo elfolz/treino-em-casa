@@ -34,9 +34,17 @@ const videoGuides = {
 	'Flexão': 'IODxDxX7oi4',
 	'Supino no chão com elástico': 'WKc2lEP7QoE',
 	'Desenvolvimento de ombros com elástico': 'Y4Q93V0lEQ4',
+	'Elevação lateral com elástico': 'VSi-JVf0YUk',
+	'Extensão de tríceps com elástico': 'GGFZmHE1QLs',
 	'Barra supinada': 'Oi3bW9nQmGI',
 	'Remada com elástico': 'H1gynQCzeBw',
-	'Agachamento com elástico': 'RWlsnA7TANY'
+	'Rosca direta com elástico': 'A-PgnsVCaHU',
+	'Rosca martelo com elástico': 'P8_Mj-MKKoY',
+	'Agachamento com elástico': 'RWlsnA7TANY',
+	'Terra romeno com elástico': '2QEWOq03UnE',
+	'Afundo': 'xn9x5RXbTK4',
+	'Prancha': 'n3NC2KIm_cs',
+	'Abdominal reverso': 'lncZxHLN88M'
 }
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 let plan = read(storageKeys.plan, basePlan)
@@ -95,8 +103,8 @@ function demoSVG(type) {
 function demo(exercise) {
 	const type = exercise.type
 	const guide = videoGuides[exercise.name]
-	const video = guide ? `<iframe class="demo-video" src="https://www.youtube-nocookie.com/embed/${escapeHTML(guide)}?controls=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&hl=pt-BR&iv_load_policy=3&playsinline=1&rel=0" title="Demonstração de ${escapeHTML(exercise.name)} no YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><button class="demo-playback" type="button" data-video-toggle aria-label="Reproduzir vídeo de ${escapeHTML(exercise.name)}"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração completa no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
-	return `<div class="demo ${escapeHTML(type)}">${video || demoSVG(type)}</div>`
+	const video = guide ? `<button class="demo-video-trigger" type="button" data-video-id="${escapeHTML(guide)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">Assistir demonstração</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração completa no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
+	return `<div class="demo ${escapeHTML(type)}${guide ? ' has-video' : ''}">${video || demoSVG(type)}</div>`
 }
 
 function renderDate() {
@@ -378,17 +386,19 @@ window.addEventListener('message', event => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeeklyRestReminder() })
 window.addEventListener('pageshow', checkWeeklyRestReminder)
 document.addEventListener('click', event => {
-	const button = event.target.closest('[data-video-toggle]')
+	const button = event.target.closest('[data-video-id]')
 	if (!button) return
-	const iframe = button.closest('.demo')?.querySelector('.demo-video')
-	if (!iframe?.contentWindow) return
-	const playing = button.dataset.playing === 'true'
-	const nextState = !playing
-	iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: nextState ? 'playVideo' : 'pauseVideo', args: [] }), '*')
-	button.dataset.playing = String(nextState)
-	button.setAttribute('aria-label', `${nextState ? 'Pausar' : 'Reproduzir'} vídeo de demonstração`)
-	button.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${nextState ? 'pause' : 'play_arrow'}</span>`
+	const dialog = el('#video-dialog')
+	const video = el('#video-player')
+	const videoId = encodeURIComponent(button.dataset.videoId)
+	const title = button.dataset.videoTitle
+	el('#video-title').textContent = title
+	video.title = `Demonstração de ${title} no YouTube`
+	video.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&controls=1&hl=pt-BR&playsinline=1&rel=0&mute=1&cc_load_policy=0`
+	dialog.showModal()
 })
+el('#video-dialog').addEventListener('click', event => { if (event.target === el('#video-dialog')) el('#video-dialog').close() })
+el('#video-dialog').addEventListener('close', () => { el('#video-player').src = '' })
 document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', event => {
 	event.preventDefault()
 	const target = document.getElementById(link.hash.slice(1))
