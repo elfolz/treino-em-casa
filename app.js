@@ -30,6 +30,13 @@ const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 const storageKeys = { plan: 'treino.plan.v2', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
+const measurementFields = [
+	{ key: 'arm', inputLabel: 'Braço (cm)', label: 'Braço', unit: 'cm', step: '0.1' },
+	{ key: 'chest', inputLabel: 'Peitoral (cm)', label: 'Peitoral', unit: 'cm', step: '0.1' },
+	{ key: 'shoulders', inputLabel: 'Ombros (cm)', label: 'Ombros', unit: 'cm', step: '0.1' },
+	{ key: 'pullups', inputLabel: 'Reps máximas na barra', label: 'Barra', unit: 'reps', step: '1' },
+	{ key: 'pushups', inputLabel: 'Reps máximas em flexões', label: 'Flexões', unit: 'reps', step: '1' }
+]
 const restStorageKey = 'treino.rest-days.v2'
 const videoGuides = {
 	'Flexão': 'IODxDxX7oi4',
@@ -127,18 +134,20 @@ async function initializeWorkoutStorage() {
 		localStorage.removeItem('treino.session.v1')
 	}
 	history = (await getWorkoutSessions()).sort((a, b) => b.date.localeCompare(a.date))
+	const todayWorkout = getSchedule()[dayIndex(new Date())]
+	session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.key, -1, true)
 	refresh()
 }
 
 function demoSVG(type) {
 	const scenes = {
-		pull: '<path class="bar" d="M16 12H66M24 12v7M58 12v7"/><g class="moving"><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v13m0-9-11-9 2-8m9 17 11-9-2-8m-9 26-8 12m8-12 8 12"/></g>',
-		push: '<path class="bar" d="M9 52H70"/><g class="moving"><circle class="head" cx="24" cy="33" r="5"/><path class="body" d="m30 35 20 5 9 9m-29-14-6 9-8 8m34-12 10 11m-28-16-4 9 7 6"/></g>',
-		pike: '<path class="bar" d="M9 52H70"/><g class="moving"><circle class="head" cx="22" cy="43" r="5"/><path class="body" d="m28 44 14-14 13 15m-27-1-9 7m23-21-8 12-10 9m23-7 8 7"/></g>',
-		plank: '<path class="bar" d="M8 53H72"/><g class="moving"><circle class="head" cx="19" cy="35" r="5"/><path class="body" d="m24 37 22 6 14 4m-35-10-7 10m28-5 7 11m-9-15 4 15"/></g>',
-		band: '<g class="moving"><circle class="head" cx="40" cy="17" r="5"/><path class="body" d="M40 23v18m0-12L22 34m18-11 18 11M40 41 31 60m9-19 10 19M22 34 18 27m40 7 4-7"/></g><path class="bar" d="M16 27l6 7m40-7-6 7"/>',
-		hang: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g class="moving"><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v15m0-12-12-17m12 17 12-17m-12 29-8 12m8-12 8 12"/></g>',
-		hold: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g class="moving"><circle class="head" cx="41" cy="24" r="5"/><path class="body" d="M41 30v13m0-9-12-8 1-10m11 18 12-8-1-10m-11 27-8 14m8-14 8 14"/></g>'
+		pull: '<path class="bar" d="M16 12H66M24 12v7M58 12v7"/><g><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v13m0-9-11-9 2-8m9 17 11-9-2-8m-9 26-8 12m8-12 8 12"/></g>',
+		push: '<path class="bar" d="M9 52H70"/><g><circle class="head" cx="24" cy="33" r="5"/><path class="body" d="m30 35 20 5 9 9m-29-14-6 9-8 8m34-12 10 11m-28-16-4 9 7 6"/></g>',
+		pike: '<path class="bar" d="M9 52H70"/><g><circle class="head" cx="22" cy="43" r="5"/><path class="body" d="m28 44 14-14 13 15m-27-1-9 7m23-21-8 12-10 9m23-7 8 7"/></g>',
+		plank: '<path class="bar" d="M8 53H72"/><g><circle class="head" cx="19" cy="35" r="5"/><path class="body" d="m24 37 22 6 14 4m-35-10-7 10m28-5 7 11m-9-15 4 15"/></g>',
+		band: '<g><circle class="head" cx="40" cy="17" r="5"/><path class="body" d="M40 23v18m0-12L22 34m18-11 18 11M40 41 31 60m9-19 10 19M22 34 18 27m40 7 4-7"/></g><path class="bar" d="M16 27l6 7m40-7-6 7"/>',
+		hang: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v15m0-12-12-17m12 17 12-17m-12 29-8 12m8-12 8 12"/></g>',
+		hold: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g><circle class="head" cx="41" cy="24" r="5"/><path class="body" d="M41 30v13m0-9-12-8 1-10m11 18 12-8-1-10m-11 27-8 14m8-14 8 14"/></g>'
 	}
 	return `<svg viewBox="0 0 80 70" aria-hidden="true">${scenes[type] || scenes.push}</svg>`
 }
@@ -172,6 +181,34 @@ function renderTabs() {
 	root.querySelectorAll('.day-tab').forEach(button => button.addEventListener('click', () => { selectedDay = Number(button.dataset.day); renderTabs(); renderWorkout() }))
 }
 
+function isExerciseComplete(item, exercise, index) {
+	if (session?.key === item.key) {
+		const activeChecks = session.checks[index]
+		return activeChecks?.length === exercise.sets && activeChecks.every(Boolean)
+	}
+	const savedExercises = history.find(entry => entry.date === item.date && entry.key === item.key)?.exercises || []
+	return savedExercises.some(saved => saved.name === exercise.name && saved.completed >= exercise.sets)
+}
+
+function updateExerciseCompletion(item = getSchedule()[selectedDay]) {
+	const workout = getWorkout(item.key)
+	if (!workout) return
+	el('#workout-detail').querySelectorAll('[data-open]').forEach(button => {
+		const index = Number(button.dataset.exercise)
+		const exercise = workout.exercises[index]
+		const complete = isExerciseComplete(item, exercise, index)
+		const heading = button.closest('.exercise').querySelector('.exercise-copy h3')
+		const info = button.closest('.exercise-info')
+		let icon = heading.querySelector('.exercise-complete-icon')
+		if (complete && !icon) {
+			heading.insertAdjacentHTML('beforeend', '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>')
+		} else if (!complete && icon) icon.remove()
+		info.classList.toggle('complete', complete)
+		button.classList.toggle('complete', complete)
+		button.innerHTML = complete ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'
+	})
+}
+
 function renderWorkout() {
 	const schedule = getSchedule()
 	const item = schedule[selectedDay]
@@ -186,9 +223,9 @@ function renderWorkout() {
 		return
 	}
 	const exercises = workout.exercises
-	const completedExercises = history.find(entry => entry.date === item.date && entry.key === item.key)?.exercises || []
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${completedExercises.some(saved => saved.name === exercise.name && saved.completed >= exercise.sets) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
+	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
 }
 
@@ -332,22 +369,34 @@ async function enableRestReminders() {
 	renderRestPlanner()
 }
 
-async function openSession(key, focusIndex = -1) {
+async function createSessionState(key, focusIndex = -1, draftOnly = false) {
 	const workout = getWorkout(key)
-	if (!workout) return
+	if (!workout) return null
 	const exercises = workout.exercises
 	const draft = await getWorkoutDraft(`${today()}-${key}`)
 	const canResume = draft?.key === key && Array.isArray(draft.checks) && Array.isArray(draft.logs)
-	session = {
+	if (draftOnly && !canResume) return null
+	const saved = history.find(entry => entry.date === today() && entry.key === key)
+	return {
 		key, workout, exercises,
 		compact: focusIndex >= 0,
 		visibleExerciseIndices: focusIndex >= 0 ? [focusIndex] : exercises.map((_, index) => index),
-		checks: exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => canResume && draft.checks[index]?.[setIndex] === true)),
-		logs: exercises.map(exercise => Array(exercise.sets).fill(null)),
+		checks: exercises.map((exercise, index) => {
+			const savedExercise = saved?.exercises?.find(item => item.name === exercise.name)
+			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.checks[index]?.[setIndex] === true : setIndex < (Number(savedExercise?.completed) || 0))
+		}),
+		logs: exercises.map((exercise, index) => {
+			const savedExercise = saved?.exercises?.find(item => item.name === exercise.name)
+			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.logs[index]?.[setIndex] ?? null : savedExercise?.logs?.[setIndex] ?? null)
+		}),
 		started: canResume && Number.isFinite(draft.started) ? draft.started : Date.now()
 	}
-	if (canResume) session.logs = exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => draft.logs[index]?.[setIndex] ?? null))
-	el('#session-title').textContent = `${workout.name} · ${workout.focus}`
+}
+
+async function openSession(key, focusIndex = -1) {
+	session = await createSessionState(key, focusIndex)
+	if (!session) return
+	el('#session-title').textContent = `${session.workout.name} · ${session.workout.focus}`
 	const dialog = el('#session-dialog')
 	const compact = focusIndex >= 0
 	dialog.classList.toggle('single-exercise', compact)
@@ -378,6 +427,7 @@ function renderSession() {
 		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
 	}))
 	updateWorkoutFooter()
+	updateExerciseCompletion()
 }
 
 async function finishWorkout() {
@@ -429,10 +479,36 @@ function resetPlan() {
 	refresh()
 }
 
+function measurementTrend(value, previousValue, unit) {
+	if (previousValue == null || previousValue === '') return { icon: 'horizontal_rule', kind: 'first', label: 'Sem comparação anterior' }
+	const current = Number(String(value).replace(',', '.'))
+	const previous = Number(String(previousValue).replace(',', '.'))
+	if (!Number.isFinite(current) || !Number.isFinite(previous)) return { icon: 'horizontal_rule', kind: 'first', label: 'Sem comparação anterior' }
+	if (current === previous) return { icon: 'trending_flat', kind: 'same', label: 'Sem alteração' }
+	const delta = Math.abs(current - previous).toLocaleString('pt-BR')
+	const gain = current > previous
+	return { icon: gain ? 'trending_up' : 'trending_down', kind: gain ? 'gain' : 'loss', label: `${gain ? 'Ganho' : 'Perda'} de ${delta} ${unit}` }
+}
+
+function renderMeasurementHistory() {
+	if (!measurements.length) return '<p class="measurement-empty">Nenhuma medida registrada ainda.</p>'
+	return measurements.map((record, index) => {
+		const values = measurementFields.map(field => {
+			const value = record[field.key]
+			if (value == null || value === '') return ''
+			const previous = measurements.slice(0, index).reverse().find(entry => entry[field.key] != null && entry[field.key] !== '')?.[field.key]
+			const trend = measurementTrend(value, previous, field.unit)
+			return `<div class="measurement-value"><span class="measurement-value-label">${field.label}</span><strong>${escapeHTML(value)} <small>${field.unit}</small><span class="measurement-trend ${trend.kind}" title="${trend.label}" aria-label="${trend.label}"><span class="material-symbols-outlined" aria-hidden="true">${trend.icon}</span></span></strong></div>`
+		}).join('')
+		return `<article class="measurement-record"><strong class="measurement-date">${dateLabel(record.date, { day: 'numeric', month: 'long', year: 'numeric' })}</strong><div class="measurement-values">${values || '<span class="measurement-empty">Sem valores neste registro.</span>'}</div></article>`
+	}).reverse().join('')
+}
+
 function openHistory() {
 	const root = el('#history-list')
 	const rows = history.map(item => `<div class="history-item"><div><strong>${escapeHTML(item.name)} · ${escapeHTML(item.focus)}</strong><span>${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${item.sets} séries · ${item.duration} min</span></div><span>${escapeHTML(item.key)}</span></div>`).join('')
-	root.innerHTML = `${history.length ? rows : '<div class="history-empty">Seus treinos concluídos aparecerão aqui.</div>'}<div class="progression"><strong>Medidas corporais · a cada 15 dias</strong><p>Registre antes do treino, sempre nas mesmas condições. Use medidas e fotos como contexto; seu desempenho e bem-estar também contam.</p><div class="measurement-row"><label>Braço (cm)<input data-measure="arm" type="number" step="0.1" placeholder="—"></label><label>Peitoral (cm)<input data-measure="chest" type="number" step="0.1" placeholder="—"></label><label>Ombros (cm)<input data-measure="shoulders" type="number" step="0.1" placeholder="—"></label><label>Reps máximas na barra<input data-measure="pullups" type="number" step="1" placeholder="—"></label><label>Reps máximas em flexões<input data-measure="pushups" type="number" step="1" placeholder="—"></label></div><button class="measure-save" id="save-measure">Salvar medidas</button><div class="measurement-history">${measurements.slice().reverse().map(item => `${dateLabel(item.date)} · braço ${item.arm || '—'} cm · peitoral ${item.chest || '—'} cm · ombros ${item.shoulders || '—'} cm · barra ${item.pullups || '—'} reps · flexões ${item.pushups || '—'} reps`).join('<br>')}</div></div>`
+	const measureInputs = measurementFields.map(field => `<label>${field.inputLabel}<input data-measure="${field.key}" type="number" step="${field.step}" placeholder="—"></label>`).join('')
+	root.innerHTML = `<section class="progression measurements-panel"><div class="measurement-panel-heading"><span class="material-symbols-outlined" aria-hidden="true">straighten</span><div><strong>Medidas corporais</strong><small>A cada 15 dias</small></div></div><p>Registre antes do treino, sempre nas mesmas condições. Use medidas e fotos como contexto; seu desempenho e bem-estar também contam.</p><div class="measurement-row">${measureInputs}</div><button class="measure-save" id="save-measure">Salvar medidas</button><h3 class="measurement-history-heading"><span class="material-symbols-outlined" aria-hidden="true">history</span>Histórico de medidas</h3><div class="measurement-history">${renderMeasurementHistory()}</div></section>${history.length ? rows : '<div class="history-empty">Seus treinos concluídos aparecerão aqui.</div>'}`
 	el('#history-dialog').showModal()
 	el('#save-measure').addEventListener('click', () => {
 		const data = Object.fromEntries(Array.from(root.querySelectorAll('[data-measure]'), input => [input.dataset.measure, input.value.trim()]))
