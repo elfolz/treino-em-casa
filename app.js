@@ -56,11 +56,12 @@ const videoGuides = {
 }
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 const workoutDatabase = new Promise((resolve, reject) => {
-	const request = indexedDB.open(workoutDatabaseName, 1)
+	const request = indexedDB.open(workoutDatabaseName, 2)
 	request.onupgradeneeded = () => {
 		const database = request.result
 		if (!database.objectStoreNames.contains('sessions')) database.createObjectStore('sessions', { keyPath: 'id' })
 		if (!database.objectStoreNames.contains('drafts')) database.createObjectStore('drafts', { keyPath: 'id' })
+		if (!database.objectStoreNames.contains('measurements')) database.createObjectStore('measurements', { keyPath: 'id' })
 	}
 	request.onsuccess = () => resolve(request.result)
 	request.onerror = () => reject(request.error)
@@ -79,9 +80,11 @@ const saveWorkoutDraft = draft => workoutStoreRequest('drafts', 'readwrite', sto
 const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite', store => store.delete(id))
 const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
 const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
+const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
+const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
 let plan = read(storageKeys.plan, basePlan)
 let history = []
-let measurements = read(storageKeys.measures, [])
+let measurements = []
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
 restSettings.weekly ||= {}
 restSettings.overrides ||= {}
@@ -133,7 +136,15 @@ async function initializeWorkoutStorage() {
 		if (!await getWorkoutDraft(id)) await saveWorkoutDraft({ ...legacyDraft, id, date: today() })
 		localStorage.removeItem('treino.session.v1')
 	}
+	const legacyMeasurements = read(storageKeys.measures, [])
+	if (Array.isArray(legacyMeasurements) && legacyMeasurements.length) {
+		for (const [index, item] of legacyMeasurements.entries()) {
+			if (item?.date) await saveWorkoutMeasurement({ ...item, id: item.id || `${item.date}-${index}` })
+		}
+		localStorage.removeItem(storageKeys.measures)
+	}
 	history = (await getWorkoutSessions()).sort((a, b) => b.date.localeCompare(a.date))
+	measurements = (await getWorkoutMeasurements()).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 	const todayWorkout = getSchedule()[dayIndex(new Date())]
 	session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.key, -1, true)
 	refresh()
@@ -510,11 +521,18 @@ function openHistory() {
 	const measureInputs = measurementFields.map(field => `<label>${field.inputLabel}<input data-measure="${field.key}" type="number" step="${field.step}" placeholder="—"></label>`).join('')
 	root.innerHTML = `<section class="progression measurements-panel"><div class="measurement-panel-heading"><span class="material-symbols-outlined" aria-hidden="true">straighten</span><div><strong>Medidas corporais</strong><small>A cada 15 dias</small></div></div><p>Registre antes do treino, sempre nas mesmas condições. Use medidas e fotos como contexto; seu desempenho e bem-estar também contam.</p><div class="measurement-row">${measureInputs}</div><button class="measure-save" id="save-measure">Salvar medidas</button><h3 class="measurement-history-heading"><span class="material-symbols-outlined" aria-hidden="true">history</span>Histórico de medidas</h3><div class="measurement-history">${renderMeasurementHistory()}</div></section>${history.length ? rows : '<div class="history-empty">Seus treinos concluídos aparecerão aqui.</div>'}`
 	el('#history-dialog').showModal()
-	el('#save-measure').addEventListener('click', () => {
+	el('#save-measure').addEventListener('click', async () => {
 		const data = Object.fromEntries(Array.from(root.querySelectorAll('[data-measure]'), input => [input.dataset.measure, input.value.trim()]))
 		if (Object.values(data).every(value => !value)) { alert('Preencha pelo menos uma medida.'); return }
-		measurements.push({ date: today(), ...data })
-		localStorage.setItem(storageKeys.measures, JSON.stringify(measurements))
+		const date = today()
+		const record = { id: `${date}-${Date.now()}`, date, ...data }
+		try {
+			await saveWorkoutMeasurement(record)
+			measurements.push(record)
+		} catch {
+			alert('Não foi possível salvar as medidas neste aparelho.')
+			return
+		}
 		openHistory()
 	})
 }
