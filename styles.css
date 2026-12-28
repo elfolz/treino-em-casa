@@ -839,10 +839,20 @@ main {
 }
 
 .exercise-copy h3 {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	margin: 0 0 4px;
 	color: var(--ink);
 	font-size: 14px;
 	font-weight: 700
+}
+
+.exercise-complete-icon {
+	flex: 0 0 auto;
+	margin-left: auto;
+	color: var(--mint);
+	font-size: 18px
 }
 
 .exercise-copy p {
@@ -1037,6 +1047,16 @@ footer span {
 	box-shadow: 0 20px 70px #0009
 }
 
+#session-dialog[open] {
+	display: flex;
+	flex-direction: column;
+	height: min(88dvh, 850px)
+}
+
+#session-dialog.single-exercise[open] {
+	height: auto
+}
+
 .modal::backdrop {
 	background: #030303cf;
 	backdrop-filter: blur(3px)
@@ -1078,6 +1098,7 @@ footer span {
 
 .modal-head {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: space-between;
 	padding: 20px 22px 14px;
@@ -1101,9 +1122,18 @@ footer span {
 }
 
 .session-body {
-	max-height: calc(88dvh - 150px);
-	overflow: auto;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
+	-webkit-overflow-scrolling: touch;
 	padding: 6px 22px
+}
+
+.single-exercise .session-body {
+	flex: 0 1 auto;
+	max-height: min(55dvh, 480px)
 }
 
 .session-exercise {
@@ -1112,6 +1142,11 @@ footer span {
 	gap: 10px;
 	padding: 18px 0;
 	border-bottom: 1px solid var(--line)
+}
+
+.session-exercise-compact {
+	padding: 8px 0;
+	border-bottom: 0
 }
 
 .session-exercise .demo {
@@ -1159,6 +1194,7 @@ footer span {
 
 .session-actions {
 	display: flex;
+	flex: 0 0 auto;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;

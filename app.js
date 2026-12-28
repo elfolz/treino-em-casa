@@ -185,7 +185,8 @@ function renderWorkout() {
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
+	const completedExercises = history.find(entry => entry.date === item.date && entry.key === item.key)?.exercises || []
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${completedExercises.some(saved => saved.name === exercise.name && saved.completed >= exercise.sets) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
 }
 
@@ -321,20 +322,29 @@ async function openSession(key, focusIndex = -1) {
 	const canResume = draft?.key === key && Array.isArray(draft.checks) && Array.isArray(draft.logs)
 	session = {
 		key, workout, exercises,
+		compact: focusIndex >= 0,
+		visibleExerciseIndices: focusIndex >= 0 ? [focusIndex] : exercises.map((_, index) => index),
 		checks: exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => canResume && draft.checks[index]?.[setIndex] === true)),
 		logs: exercises.map(exercise => Array(exercise.sets).fill(null)),
 		started: canResume && Number.isFinite(draft.started) ? draft.started : Date.now()
 	}
 	if (canResume) session.logs = exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => draft.logs[index]?.[setIndex] ?? null))
 	el('#session-title').textContent = `${workout.name} · ${workout.focus}`
+	el('#session-dialog').classList.toggle('single-exercise', focusIndex >= 0)
+	el('#session-body').scrollTop = 0
 	renderSession()
 	el('#session-dialog').showModal()
-	if (focusIndex >= 0) el('#session-body').querySelectorAll('.session-exercise')[focusIndex]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 function renderSession() {
 	const root = el('#session-body')
-	root.innerHTML = session.exercises.map((exercise, exerciseIndex) => `<article class="session-exercise">${demo(exercise)}<div><h3>${escapeHTML(exercise.name)}</h3><p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p><div class="set-controls">${Array.from({ length: exercise.sets }, (_, setIndex) => `<label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label>`).join('')}</div><div class="measurement-row">${session.checks[exerciseIndex].map((checked, setIndex) => checked ? `<label>Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: 8 reps" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label>` : '').join('')}</div></div></article>`).join('')
+	const scrollTop = root.scrollTop
+	root.innerHTML = session.visibleExerciseIndices.map(exerciseIndex => {
+		const exercise = session.exercises[exerciseIndex]
+		const compact = session.compact
+		return `<article class="session-exercise${compact ? ' session-exercise-compact' : ''}">${compact ? '' : demo(exercise)}<div><h3>${escapeHTML(exercise.name)}</h3>${compact ? '' : `<p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p>`}<div class="set-controls">${Array.from({ length: exercise.sets }, (_, setIndex) => `<label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label>`).join('')}</div><div class="measurement-row">${session.checks[exerciseIndex].map((checked, setIndex) => checked ? `<label>Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: 8 reps" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label>` : '').join('')}</div></div></article>`
+	}).join('')
+	root.scrollTop = scrollTop
 	root.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', () => {
 		const exerciseIndex = Number(input.dataset.exercise), setIndex = Number(input.dataset.set)
 		session.checks[exerciseIndex][setIndex] = input.checked

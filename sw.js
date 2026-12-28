@@ -1,4 +1,4 @@
-const CACHE = 'treino-shell-v13'
+const CACHE = 'treino-shell-v17'
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/icon.svg']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
