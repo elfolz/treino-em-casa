@@ -182,12 +182,30 @@ function renderWorkout() {
 		: '<div class="progression"><strong>Manhã · caminhada leve · 15–20 min</strong><p>Mantenha um ritmo confortável, sem transformar a caminhada em outra sessão intensa. <a href="https://www.youtube.com/watch?v=yFLk7mscFs4" target="_blank" rel="noopener noreferrer">Abrir demonstração de caminhada indoor sem saltos</a></p></div>'
 	if (!workout) {
 		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Recuperação</span></div>${morningWalk}<div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma 7–9 horas quando possível. Se a recuperação piorar ou houver fadiga persistente, troque uma sessão de força por descanso.</p></div>`
+		updateWorkoutFooter(item)
 		return
 	}
 	const exercises = workout.exercises
 	const completedExercises = history.find(entry => entry.date === item.date && entry.key === item.key)?.exercises || []
 	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${completedExercises.some(saved => saved.name === exercise.name && saved.completed >= exercise.sets) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action" data-open="${item.key}" data-exercise="${index}">Registrar</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
+	updateWorkoutFooter(item)
+}
+
+function updateWorkoutFooter(item = getSchedule()[selectedDay]) {
+	const footer = el('#workout-session-footer')
+	const button = el('#finish-workout')
+	const progress = el('#session-progress')
+	const workout = getWorkout(item.key)
+	footer.hidden = !workout
+	if (!workout) return
+	const active = session?.key === item.key
+	const saved = history.find(entry => entry.date === item.date && entry.key === item.key)
+	const total = active ? session.checks.flat().length : workout.exercises.reduce((sum, exercise) => sum + exercise.sets, 0)
+	const done = active ? session.checks.flat().filter(Boolean).length : Number(saved?.sets) || 0
+	progress.textContent = active || saved ? `${done} de ${total} séries feitas` : `0 de ${total} séries feitas`
+	button.disabled = !active || done === 0
+	button.innerHTML = `${saved && !active ? 'Treino concluído' : 'Concluir treino'} <span class="material-symbols-outlined" aria-hidden="true">${saved && !active ? 'check_circle' : 'check'}</span>`
 }
 
 function renderStats() {
@@ -330,7 +348,10 @@ async function openSession(key, focusIndex = -1) {
 	}
 	if (canResume) session.logs = exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => draft.logs[index]?.[setIndex] ?? null))
 	el('#session-title').textContent = `${workout.name} · ${workout.focus}`
-	el('#session-dialog').classList.toggle('single-exercise', focusIndex >= 0)
+	const dialog = el('#session-dialog')
+	const compact = focusIndex >= 0
+	dialog.classList.toggle('single-exercise', compact)
+	dialog.style.height = compact ? 'fit-content' : ''
 	el('#session-body').scrollTop = 0
 	renderSession()
 	el('#session-dialog').showModal()
@@ -356,11 +377,7 @@ function renderSession() {
 		session.logs[Number(input.dataset.logExercise)][Number(input.dataset.logSet)] = input.value
 		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
 	}))
-	const done = session.checks.flat().filter(Boolean).length
-	const total = session.checks.flat().length
-	el('#session-progress').textContent = `${done} de ${total} séries feitas`
-	el('#finish-workout').disabled = done === 0
-	el('#finish-workout').style.opacity = done === 0 ? '.55' : '1'
+	updateWorkoutFooter()
 }
 
 async function finishWorkout() {
@@ -375,6 +392,7 @@ async function finishWorkout() {
 	await saveWorkoutSession(entry)
 	await deleteWorkoutDraft(`${date}-${session.key}`)
 	el('#session-dialog').close()
+	session = null
 	selectedDay = (new Date().getDay() + 6) % 7
 	refresh()
 }

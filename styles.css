@@ -291,6 +291,27 @@ main {
 	background: #63ffd7
 }
 
+.primary-button:disabled {
+	opacity: .55;
+	cursor: not-allowed
+}
+
+.workout-session-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 16px;
+	padding-top: 14px;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+	font-size: 12px
+}
+
+.workout-session-footer[hidden] {
+	display: none
+}
+
 .hero-art {
 	position: absolute;
 	top: 0;
@@ -1054,7 +1075,8 @@ footer span {
 }
 
 #session-dialog.single-exercise[open] {
-	height: auto
+	height: fit-content;
+	min-height: 0
 }
 
 .modal::backdrop {
@@ -1132,7 +1154,7 @@ footer span {
 }
 
 .single-exercise .session-body {
-	flex: 0 1 auto;
+	flex: 0 0 auto;
 	max-height: min(55dvh, 480px)
 }
 
