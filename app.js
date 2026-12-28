@@ -28,7 +28,8 @@ const basePlan = {
 }
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
-const storageKeys = { plan: 'treino.plan.v2', history: 'treino.history.v1', measures: 'treino.measures.v1' }
+const storageKeys = { plan: 'treino.plan.v2', measures: 'treino.measures.v1' }
+const workoutDatabaseName = 'treino.workouts.v1'
 const restStorageKey = 'treino.rest-days.v2'
 const videoGuides = {
 	'Flexão': 'IODxDxX7oi4',
@@ -47,8 +48,32 @@ const videoGuides = {
 	'Abdominal reverso': 'lncZxHLN88M'
 }
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+const workoutDatabase = new Promise((resolve, reject) => {
+	const request = indexedDB.open(workoutDatabaseName, 1)
+	request.onupgradeneeded = () => {
+		const database = request.result
+		if (!database.objectStoreNames.contains('sessions')) database.createObjectStore('sessions', { keyPath: 'id' })
+		if (!database.objectStoreNames.contains('drafts')) database.createObjectStore('drafts', { keyPath: 'id' })
+	}
+	request.onsuccess = () => resolve(request.result)
+	request.onerror = () => reject(request.error)
+})
+async function workoutStoreRequest(storeName, mode, action) {
+	const database = await workoutDatabase
+	return new Promise((resolve, reject) => {
+		const transaction = database.transaction(storeName, mode)
+		const request = action(transaction.objectStore(storeName))
+		request.onsuccess = () => resolve(request.result)
+		request.onerror = () => reject(request.error)
+	})
+}
+const getWorkoutDraft = id => workoutStoreRequest('drafts', 'readonly', store => store.get(id))
+const saveWorkoutDraft = draft => workoutStoreRequest('drafts', 'readwrite', store => store.put(draft))
+const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite', store => store.delete(id))
+const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
+const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
 let plan = read(storageKeys.plan, basePlan)
-let history = read(storageKeys.history, [])
+let history = []
 let measurements = read(storageKeys.measures, [])
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
 restSettings.weekly ||= {}
@@ -86,6 +111,24 @@ function getSchedule(value = new Date()) {
 }
 const getWorkout = key => key === 'R' ? null : plan[key]
 const completedOn = date => history.some(item => item.date === date)
+
+async function initializeWorkoutStorage() {
+	const legacyHistory = read('treino.history.v1', [])
+	if (Array.isArray(legacyHistory) && legacyHistory.length) {
+		for (const item of legacyHistory) {
+			if (item?.date && item?.key) await saveWorkoutSession({ ...item, id: `${item.date}-${item.key}` })
+		}
+		localStorage.removeItem('treino.history.v1')
+	}
+	const legacyDraft = read('treino.session.v1', null)
+	if (legacyDraft?.key && Array.isArray(legacyDraft.checks) && Array.isArray(legacyDraft.logs)) {
+		const id = `${today()}-${legacyDraft.key}`
+		if (!await getWorkoutDraft(id)) await saveWorkoutDraft({ ...legacyDraft, id, date: today() })
+		localStorage.removeItem('treino.session.v1')
+	}
+	history = (await getWorkoutSessions()).sort((a, b) => b.date.localeCompare(a.date))
+	refresh()
+}
 
 function demoSVG(type) {
 	const scenes = {
@@ -270,11 +313,19 @@ async function enableRestReminders() {
 	renderRestPlanner()
 }
 
-function openSession(key, focusIndex = -1) {
+async function openSession(key, focusIndex = -1) {
 	const workout = getWorkout(key)
 	if (!workout) return
 	const exercises = workout.exercises
-	session = { key, workout, exercises, checks: exercises.map(exercise => Array(exercise.sets).fill(false)), logs: exercises.map(exercise => Array(exercise.sets).fill(null)), started: Date.now() }
+	const draft = await getWorkoutDraft(`${today()}-${key}`)
+	const canResume = draft?.key === key && Array.isArray(draft.checks) && Array.isArray(draft.logs)
+	session = {
+		key, workout, exercises,
+		checks: exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => canResume && draft.checks[index]?.[setIndex] === true)),
+		logs: exercises.map(exercise => Array(exercise.sets).fill(null)),
+		started: canResume && Number.isFinite(draft.started) ? draft.started : Date.now()
+	}
+	if (canResume) session.logs = exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => draft.logs[index]?.[setIndex] ?? null))
 	el('#session-title').textContent = `${workout.name} · ${workout.focus}`
 	renderSession()
 	el('#session-dialog').showModal()
@@ -287,10 +338,14 @@ function renderSession() {
 	root.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', () => {
 		const exerciseIndex = Number(input.dataset.exercise), setIndex = Number(input.dataset.set)
 		session.checks[exerciseIndex][setIndex] = input.checked
+		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
 		renderSession()
-		el('#session-body').querySelectorAll('input[type="checkbox"]')[setIndex]?.focus({ preventScroll: true })
+		el('#session-body').querySelector(`input[data-exercise="${exerciseIndex}"][data-set="${setIndex}"]`)?.focus({ preventScroll: true })
 	}))
-	root.querySelectorAll('[data-log-exercise]').forEach(input => input.addEventListener('input', () => { session.logs[Number(input.dataset.logExercise)][Number(input.dataset.logSet)] = input.value }))
+	root.querySelectorAll('[data-log-exercise]').forEach(input => input.addEventListener('input', () => {
+		session.logs[Number(input.dataset.logExercise)][Number(input.dataset.logSet)] = input.value
+		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
+	}))
 	const done = session.checks.flat().filter(Boolean).length
 	const total = session.checks.flat().length
 	el('#session-progress').textContent = `${done} de ${total} séries feitas`
@@ -298,16 +353,17 @@ function renderSession() {
 	el('#finish-workout').style.opacity = done === 0 ? '.55' : '1'
 }
 
-function finishWorkout() {
+async function finishWorkout() {
 	const doneSets = session.checks.flat().filter(Boolean).length
 	if (!doneSets) return
 	const date = today()
 	const previous = history.find(item => item.date === date && item.key === session.key)
 	const completed = session.exercises.map((exercise, index) => ({ name: exercise.name, sets: exercise.sets, completed: session.checks[index].filter(Boolean).length, logs: session.logs[index].filter(Boolean) }))
-	const entry = { id: previous?.id || `${date}-${session.key}-${Date.now()}`, date, key: session.key, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((Date.now() - session.started) / 60000), exercises: completed }
+	const entry = { id: `${date}-${session.key}`, date, key: session.key, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((Date.now() - session.started) / 60000), exercises: completed }
 	if (previous) history = history.map(item => item.id === previous.id ? entry : item)
 	else history.unshift(entry)
-	localStorage.setItem(storageKeys.history, JSON.stringify(history))
+	await saveWorkoutSession(entry)
+	await deleteWorkoutDraft(`${date}-${session.key}`)
 	el('#session-dialog').close()
 	selectedDay = (new Date().getDay() + 6) % 7
 	refresh()
@@ -424,7 +480,7 @@ if ('serviceWorker' in navigator && isLocalhost) {
 } else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 	window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }))
 }
-refresh()
+initializeWorkoutStorage().catch(error => console.error('Não foi possível abrir o armazenamento dos treinos.', error))
 if (new URLSearchParams(location.search).get('rest') === '1') {
 	const url = new URL(location.href)
 	url.searchParams.delete('rest')
