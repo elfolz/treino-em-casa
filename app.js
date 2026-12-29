@@ -1,34 +1,40 @@
 const basePlan = {
 	A: {
-		name: 'Treino A', focus: 'Peito, ombros e tríceps', duration: '25–35 min', rest: '60–120 s', exercises: [
+		name: 'Treino A', focus: 'Peito, ombros, tríceps e core', duration: '30–40 min', rest: '60–120 s', exercises: [
 			{ name: 'Flexão', sets: 3, reps: '8–15 repetições', cue: 'Mantenha o corpo alinhado e desça com controle. Sem faixa; use uma faixa nas costas se ficar fácil.', type: 'push' },
 			{ name: 'Supino no chão com elástico', sets: 3, reps: '10–15 repetições', cue: 'Passe a faixa pelas costas e empurre as mãos para cima. Comece com a faixa amarela ou verde.', type: 'band' },
 			{ name: 'Desenvolvimento de ombros com elástico', sets: 2, reps: '10–15 repetições', cue: 'Pise no centro da faixa e empurre acima da cabeça sem arquear as costas. Comece com a verde.', type: 'band' },
 			{ name: 'Elevação lateral com elástico', sets: 2, reps: '12–20 repetições', cue: 'Eleve até a linha dos ombros, com controle. Use a faixa verde se a resistência permitir boa técnica.', type: 'band' },
-			{ name: 'Extensão de tríceps com elástico', sets: 2, reps: '10–15 repetições', cue: 'Estenda os cotovelos sem movimentar os ombros. Comece com a verde.', type: 'band' }
+			{ name: 'Extensão de tríceps com elástico', sets: 2, reps: '10–15 repetições', cue: 'Estenda os cotovelos sem movimentar os ombros. Comece com a verde.', type: 'band' },
+			{ name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' },
+			{ name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' }
 		]
 	},
 	B: {
-		name: 'Treino B', focus: 'Costas e bíceps', duration: '25–35 min', rest: '60–120 s', exercises: [
+		name: 'Treino B', focus: 'Costas, bíceps e core', duration: '30–40 min', rest: '60–120 s', exercises: [
 			{ name: 'Barra supinada', sets: 3, reps: '5–10 repetições', cue: 'Palmas voltadas para você. Faça sem faixa ou use assistência se necessário.', type: 'pull' },
 			{ name: 'Remada com elástico', sets: 3, reps: '10–15 repetições', cue: 'Puxe os cotovelos para trás e mantenha o tronco firme. Comece com a faixa amarela.', type: 'band' },
 			{ name: 'Rosca direta com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha os cotovelos junto ao corpo. Use a verde ou amarela conforme o esforço.', type: 'band' },
-			{ name: 'Rosca martelo com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha as palmas voltadas uma para a outra. Comece com a faixa verde.', type: 'band' }
+			{ name: 'Rosca martelo com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha as palmas voltadas uma para a outra. Comece com a faixa verde.', type: 'band' },
+			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' },
+			{ name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' }
 		]
 	},
 	C: {
-		name: 'Treino C', focus: 'Pernas e abdômen', duration: '25–35 min', rest: '60–120 s', exercises: [
+		name: 'Treino C', focus: 'Pernas e abdômen', duration: '30–40 min', rest: '60–120 s', exercises: [
 			{ name: 'Agachamento com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise na faixa e mantenha-a apoiada nos ombros. Comece com a amarela ou preta.', type: 'band' },
 			{ name: 'Terra romeno com elástico', sets: 3, reps: '10–15 repetições', cue: 'Leve o quadril para trás com a coluna neutra. Comece com a amarela ou preta.', type: 'band' },
 			{ name: 'Afundo', sets: 2, reps: '10 por perna', cue: 'Desça com controle e mantenha o joelho alinhado ao pé. Sem faixa.', type: 'push' },
 			{ name: 'Prancha', sets: 2, reps: '30–45 segundos', cue: 'Mantenha o corpo alinhado e respire sem prender o ar.', type: 'plank' },
-			{ name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' }
+			{ name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' },
+			{ name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' },
+			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' }
 		]
 	}
 }
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
-const storageKeys = { plan: 'treino.plan.v2', measures: 'treino.measures.v1' }
+const storageKeys = { plan: 'treino.plan.v3', legacyPlan: 'treino.plan.v2', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
 const measurementFields = [
 	{ key: 'arm', inputLabel: 'Braço (cm)', label: 'Braço', unit: 'cm', step: '0.1' },
@@ -42,18 +48,22 @@ const videoGuides = {
 	'Flexão': 'IODxDxX7oi4',
 	'Supino no chão com elástico': 'WKc2lEP7QoE',
 	'Desenvolvimento de ombros com elástico': 'Y4Q93V0lEQ4',
-	'Elevação lateral com elástico': 'VSi-JVf0YUk',
+	'Elevação lateral com elástico': 'G9RUg4kcBxo',
 	'Extensão de tríceps com elástico': 'GGFZmHE1QLs',
 	'Barra supinada': 'Oi3bW9nQmGI',
 	'Remada com elástico': 'H1gynQCzeBw',
 	'Rosca direta com elástico': 'A-PgnsVCaHU',
-	'Rosca martelo com elástico': 'P8_Mj-MKKoY',
-	'Agachamento com elástico': 'RWlsnA7TANY',
+	'Rosca martelo com elástico': 'CTTsTVZM3Uk',
+	'Agachamento com elástico': '13rt06PvZKY',
 	'Terra romeno com elástico': '2QEWOq03UnE',
 	'Afundo': 'xn9x5RXbTK4',
-	'Prancha': 'n3NC2KIm_cs',
-	'Abdominal reverso': 'lncZxHLN88M'
+	'Prancha': 'fKwi_vkODy8',
+	'Abdominal reverso': 'lncZxHLN88M',
+	'Dead bug': '4XLEnwUr1d8',
+	'Prancha lateral': 'RPr51FgCYbA',
+	'Mountain climber controlado': 'hZb6jTbCLeE'
 }
+const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', '13rt06PvZKY', 'fKwi_vkODy8', 'hZb6jTbCLeE'])
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 const workoutDatabase = new Promise((resolve, reject) => {
 	const request = indexedDB.open(workoutDatabaseName, 2)
@@ -93,7 +103,8 @@ const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite'
 const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
 const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
 function loadPlan() {
-	const saved = read(storageKeys.plan, null)
+	const currentSaved = read(storageKeys.plan, null)
+	const saved = currentSaved ?? read(storageKeys.legacyPlan, null)
 	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(basePlan)
 	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
 	const next = structuredClone(basePlan)
@@ -110,7 +121,13 @@ function loadPlan() {
 			name: exercise.name.trim(), sets: exercise.sets, reps: exercise.reps,
 			cue: exercise.cue, type: exercise.type
 		}))
+		if (!currentSaved) {
+			for (const exercise of basePlan[key].exercises) {
+				if (!next[key].exercises.some(savedExercise => savedExercise.name.toLowerCase() === exercise.name.toLowerCase())) next[key].exercises.push(structuredClone(exercise))
+			}
+		}
 	}
+	if (!currentSaved) localStorage.setItem(storageKeys.plan, JSON.stringify(next))
 	return next
 }
 let plan = loadPlan()
@@ -197,7 +214,7 @@ function demoSVG(type) {
 function demo(exercise) {
 	const type = exercise.type
 	const guide = videoGuides[exercise.name]
-	const video = guide ? `<button class="demo-video-trigger" type="button" data-video-id="${escapeHTML(guide)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">Assistir demonstração</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração completa no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
+	const video = guide ? `<button class="demo-video-trigger" type="button" data-video-id="${escapeHTML(guide)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">${shortVideoIds.has(guide) ? 'Assistir Short' : 'Assistir demonstração'}</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
 	return `<div class="demo ${escapeHTML(type)}${guide ? ' has-video' : ''}">${video || demoSVG(type)}</div>`
 }
 
