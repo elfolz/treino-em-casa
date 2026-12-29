@@ -1,0 +1,75 @@
+import { basePlan } from './workout-config.js'
+
+export const storageKeys = { plan: 'treino.plan.v5', legacyPlan: 'treino.plan.v4', measures: 'treino.measures.v1' }
+const workoutDatabaseName = 'treino.workouts.v1'
+export const restStorageKey = 'treino.rest-days.v2'
+export const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+export const readText = key => localStorage.getItem(key)
+export const writeText = (key, value) => localStorage.setItem(key, value)
+export const writeJSON = (key, value) => localStorage.setItem(key, JSON.stringify(value))
+export const remove = key => localStorage.removeItem(key)
+const workoutDatabase = new Promise((resolve, reject) => {
+	const request = indexedDB.open(workoutDatabaseName, 2)
+	request.onupgradeneeded = () => {
+		const database = request.result
+		if (!database.objectStoreNames.contains('sessions')) database.createObjectStore('sessions', { keyPath: 'id' })
+		if (!database.objectStoreNames.contains('drafts')) database.createObjectStore('drafts', { keyPath: 'id' })
+		if (!database.objectStoreNames.contains('measurements')) database.createObjectStore('measurements', { keyPath: 'id' })
+	}
+	request.onsuccess = () => resolve(request.result)
+	request.onerror = () => reject(request.error)
+})
+async function workoutStoreRequest(storeName, mode, action) {
+	const database = await workoutDatabase
+	return new Promise((resolve, reject) => {
+		const transaction = database.transaction(storeName, mode)
+		let result
+		let request
+		try {
+			request = action(transaction.objectStore(storeName))
+		} catch (error) {
+			reject(error)
+			return
+		}
+		request.onsuccess = () => { result = request.result }
+		request.onerror = () => reject(request.error)
+		transaction.oncomplete = () => resolve(result)
+		transaction.onerror = () => reject(transaction.error || request.error)
+		transaction.onabort = () => reject(transaction.error || request.error || new Error('A transação do armazenamento foi cancelada.'))
+	})
+}
+export const getWorkoutDraft = id => workoutStoreRequest('drafts', 'readonly', store => store.get(id))
+export const saveWorkoutDraft = draft => workoutStoreRequest('drafts', 'readwrite', store => store.put(draft))
+export const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite', store => store.delete(id))
+export const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
+export const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
+export const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
+export const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
+export function loadPlan() {
+	const currentSaved = read(storageKeys.plan, null)
+	const saved = currentSaved ?? read(storageKeys.legacyPlan, null) ?? read('treino.plan.v3', null) ?? read('treino.plan.v2', null)
+	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(basePlan)
+	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
+	const next = structuredClone(basePlan)
+	for (const key of ['A', 'B', 'C']) {
+		const exercises = saved[key]?.exercises
+		if (!Array.isArray(exercises) || !exercises.length || exercises.length > 30) return structuredClone(basePlan)
+		if (exercises.some(exercise => !exercise || typeof exercise !== 'object' || Array.isArray(exercise)
+			|| typeof exercise.name !== 'string' || !exercise.name.trim() || exercise.name.length > 120
+			|| !Number.isInteger(exercise.sets) || exercise.sets < 1 || exercise.sets > 8
+			|| typeof exercise.reps !== 'string' || exercise.reps.length > 80
+			|| typeof exercise.cue !== 'string' || exercise.cue.length > 500
+			|| !allowedTypes.has(exercise.type))) return structuredClone(basePlan)
+		next[key].exercises = exercises.map(exercise => ({
+			name: exercise.name.trim(), sets: exercise.sets, reps: exercise.reps,
+			cue: exercise.name.trim() === basePlan.B.exercises[0].name ? basePlan.B.exercises[0].cue : exercise.cue, type: exercise.type
+		}))
+		if (!currentSaved) {
+			for (const exercise of basePlan[key].exercises) {
+				if (!next[key].exercises.some(savedExercise => savedExercise.name.toLowerCase() === exercise.name.toLowerCase())) next[key].exercises.push(structuredClone(exercise))
+			}
+		}
+	}
+	if (!currentSaved) writeJSON(storageKeys.plan, next)
+	return next
+}

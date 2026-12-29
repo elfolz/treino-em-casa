@@ -1,4 +1,4 @@
-# Treino
+# gpTreino
 
 PWA estático em JavaScript nativo com rotina de seis dias: caminhada leve de manhã e treino de força à noite, alternando A/B/C; domingo fica para descanso. O plano sugere exercícios com barra e Super Bands, registra séries e mantém histórico e medidas no armazenamento local do navegador.
 

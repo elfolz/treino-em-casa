@@ -98,13 +98,13 @@ button {
 	display: grid;
 	place-items: center;
 	border-radius: 11px;
-	background: rgba(0, 255, 185, .1);
-	color: var(--mint);
-	font-size: 23px;
-	letter-spacing: -2px
+	background: linear-gradient(135deg, var(--mint), var(--blue));
+	color: #0c1313;
+	font-size: 17px;
+	letter-spacing: -1.5px
 }
 
-.brand-period,
+.brand-accent,
 .accent {
 	color: var(--mint)
 }

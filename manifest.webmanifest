@@ -1,6 +1,6 @@
 {
-	"name": "Treino — seu ritmo, sua evolução",
-	"short_name": "Treino",
+	"name": "gpTreino",
+	"short_name": "gpTreino",
 	"description": "Acompanhe seus treinos e veja sua evolução.",
 	"start_url": "./",
 	"display": "standalone",

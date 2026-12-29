@@ -1,41 +1,14 @@
-const basePlan = {
-	A: {
-		name: 'Treino A', focus: 'Peito, ombros, tríceps e core', duration: '30–40 min', rest: '60–120 s', exercises: [
-			{ name: 'Flexão', sets: 3, reps: '8–15 repetições', cue: 'Mantenha o corpo alinhado e desça com controle. Sem faixa; use uma faixa nas costas se ficar fácil.', type: 'push' },
-			{ name: 'Supino no chão com elástico', sets: 3, reps: '10–15 repetições', cue: 'Passe a faixa pelas costas e empurre as mãos para cima. Comece com a faixa amarela ou verde.', type: 'band' },
-			{ name: 'Desenvolvimento de ombros com elástico', sets: 2, reps: '10–15 repetições', cue: 'Pise no centro da faixa e empurre acima da cabeça sem arquear as costas. Comece com a verde.', type: 'band' },
-			{ name: 'Elevação lateral com elástico', sets: 2, reps: '12–20 repetições', cue: 'Eleve até a linha dos ombros, com controle. Use a faixa verde se a resistência permitir boa técnica.', type: 'band' },
-			{ name: 'Extensão de tríceps com elástico', sets: 2, reps: '10–15 repetições', cue: 'Estenda os cotovelos sem movimentar os ombros. Comece com a verde.', type: 'band' },
-			{ name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' },
-			{ name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' }
-		]
-	},
-	B: {
-		name: 'Treino B', focus: 'Costas, bíceps e core', duration: '30–40 min', rest: '60–120 s', exercises: [
-			{ name: 'Barra supinada', sets: 3, reps: '5–10 repetições', cue: 'Palmas voltadas para você. Faça sem faixa ou use assistência se necessário.', type: 'pull' },
-			{ name: 'Remada com elástico', sets: 3, reps: '10–15 repetições', cue: 'Puxe os cotovelos para trás e mantenha o tronco firme. Comece com a faixa amarela.', type: 'band' },
-			{ name: 'Rosca direta com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha os cotovelos junto ao corpo. Use a verde ou amarela conforme o esforço.', type: 'band' },
-			{ name: 'Rosca martelo com elástico', sets: 2, reps: '10–15 repetições', cue: 'Mantenha as palmas voltadas uma para a outra. Comece com a faixa verde.', type: 'band' },
-			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' },
-			{ name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' }
-		]
-	},
-	C: {
-		name: 'Treino C', focus: 'Pernas e abdômen', duration: '30–40 min', rest: '60–120 s', exercises: [
-			{ name: 'Agachamento com elástico', sets: 3, reps: '12–20 repetições', cue: 'Pise na faixa e mantenha-a apoiada nos ombros. Comece com a amarela ou preta.', type: 'band' },
-			{ name: 'Terra romeno com elástico', sets: 3, reps: '10–15 repetições', cue: 'Leve o quadril para trás com a coluna neutra. Comece com a amarela ou preta.', type: 'band' },
-			{ name: 'Afundo', sets: 2, reps: '10 por perna', cue: 'Desça com controle e mantenha o joelho alinhado ao pé. Sem faixa.', type: 'push' },
-			{ name: 'Prancha', sets: 2, reps: '30–45 segundos', cue: 'Mantenha o corpo alinhado e respire sem prender o ar.', type: 'plank' },
-			{ name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' },
-			{ name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' },
-			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' }
-		]
-	}
-}
+import { basePlan, videoGuides, shortVideoIds } from './workout-config.js'
+import {
+	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
+	getWorkoutDraft, saveWorkoutDraft, deleteWorkoutDraft, getWorkoutSessions,
+	saveWorkoutSession, getWorkoutMeasurements, saveWorkoutMeasurement
+} from './storage.js'
+import { escapeHTML, localDate, today, dateLabel, weekStart, weekKey, dayIndex } from './date-utils.js'
+
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
-const storageKeys = { plan: 'treino.plan.v3', legacyPlan: 'treino.plan.v2', measures: 'treino.measures.v1' }
-const workoutDatabaseName = 'treino.workouts.v1'
+
 const measurementFields = [
 	{ key: 'abdomen', inputLabel: 'Abdômen (cm)', label: 'Abdômen', unit: 'cm', step: '0.1' },
 	{ key: 'arm', inputLabel: 'Braço (cm)', label: 'Braço', unit: 'cm', step: '0.1' },
@@ -44,93 +17,6 @@ const measurementFields = [
 	{ key: 'pullups', inputLabel: 'Reps máximas na barra', label: 'Barra', unit: 'reps', step: '1' },
 	{ key: 'pushups', inputLabel: 'Reps máximas em flexões', label: 'Flexões', unit: 'reps', step: '1' }
 ]
-const restStorageKey = 'treino.rest-days.v2'
-const videoGuides = {
-	'Flexão': 'IODxDxX7oi4',
-	'Supino no chão com elástico': 'WKc2lEP7QoE',
-	'Desenvolvimento de ombros com elástico': 'Y4Q93V0lEQ4',
-	'Elevação lateral com elástico': 'G9RUg4kcBxo',
-	'Extensão de tríceps com elástico': 'GGFZmHE1QLs',
-	'Barra supinada': 'Oi3bW9nQmGI',
-	'Remada com elástico': 'H1gynQCzeBw',
-	'Rosca direta com elástico': 'A-PgnsVCaHU',
-	'Rosca martelo com elástico': 'CTTsTVZM3Uk',
-	'Agachamento com elástico': '13rt06PvZKY',
-	'Terra romeno com elástico': '2QEWOq03UnE',
-	'Afundo': 'xn9x5RXbTK4',
-	'Prancha': 'fKwi_vkODy8',
-	'Abdominal reverso': 'lncZxHLN88M',
-	'Dead bug': '4XLEnwUr1d8',
-	'Prancha lateral': 'RPr51FgCYbA',
-	'Mountain climber controlado': 'hZb6jTbCLeE'
-}
-const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', '13rt06PvZKY', 'fKwi_vkODy8', 'hZb6jTbCLeE'])
-const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
-const workoutDatabase = new Promise((resolve, reject) => {
-	const request = indexedDB.open(workoutDatabaseName, 2)
-	request.onupgradeneeded = () => {
-		const database = request.result
-		if (!database.objectStoreNames.contains('sessions')) database.createObjectStore('sessions', { keyPath: 'id' })
-		if (!database.objectStoreNames.contains('drafts')) database.createObjectStore('drafts', { keyPath: 'id' })
-		if (!database.objectStoreNames.contains('measurements')) database.createObjectStore('measurements', { keyPath: 'id' })
-	}
-	request.onsuccess = () => resolve(request.result)
-	request.onerror = () => reject(request.error)
-})
-async function workoutStoreRequest(storeName, mode, action) {
-	const database = await workoutDatabase
-	return new Promise((resolve, reject) => {
-		const transaction = database.transaction(storeName, mode)
-		let result
-		let request
-		try {
-			request = action(transaction.objectStore(storeName))
-		} catch (error) {
-			reject(error)
-			return
-		}
-		request.onsuccess = () => { result = request.result }
-		request.onerror = () => reject(request.error)
-		transaction.oncomplete = () => resolve(result)
-		transaction.onerror = () => reject(transaction.error || request.error)
-		transaction.onabort = () => reject(transaction.error || request.error || new Error('A transação do armazenamento foi cancelada.'))
-	})
-}
-const getWorkoutDraft = id => workoutStoreRequest('drafts', 'readonly', store => store.get(id))
-const saveWorkoutDraft = draft => workoutStoreRequest('drafts', 'readwrite', store => store.put(draft))
-const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite', store => store.delete(id))
-const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
-const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
-const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
-const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
-function loadPlan() {
-	const currentSaved = read(storageKeys.plan, null)
-	const saved = currentSaved ?? read(storageKeys.legacyPlan, null)
-	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(basePlan)
-	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
-	const next = structuredClone(basePlan)
-	for (const key of ['A', 'B', 'C']) {
-		const exercises = saved[key]?.exercises
-		if (!Array.isArray(exercises) || !exercises.length || exercises.length > 30) return structuredClone(basePlan)
-		if (exercises.some(exercise => !exercise || typeof exercise !== 'object' || Array.isArray(exercise)
-			|| typeof exercise.name !== 'string' || !exercise.name.trim() || exercise.name.length > 120
-			|| !Number.isInteger(exercise.sets) || exercise.sets < 1 || exercise.sets > 8
-			|| typeof exercise.reps !== 'string' || exercise.reps.length > 80
-			|| typeof exercise.cue !== 'string' || exercise.cue.length > 500
-			|| !allowedTypes.has(exercise.type))) return structuredClone(basePlan)
-		next[key].exercises = exercises.map(exercise => ({
-			name: exercise.name.trim(), sets: exercise.sets, reps: exercise.reps,
-			cue: exercise.cue, type: exercise.type
-		}))
-		if (!currentSaved) {
-			for (const exercise of basePlan[key].exercises) {
-				if (!next[key].exercises.some(savedExercise => savedExercise.name.toLowerCase() === exercise.name.toLowerCase())) next[key].exercises.push(structuredClone(exercise))
-			}
-		}
-	}
-	if (!currentSaved) localStorage.setItem(storageKeys.plan, JSON.stringify(next))
-	return next
-}
 let plan = loadPlan()
 let history = []
 let measurements = []
@@ -144,13 +30,7 @@ let restDraft = null
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 
 const el = (selector, root = document) => root.querySelector(selector)
-const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
-const localDate = date => { const d = new Date(date); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
-const today = () => localDate(new Date())
-const dateLabel = (value, options = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('pt-BR', options).format(new Date(`${value}T12:00:00`))
-const weekStart = (value = new Date()) => { const d = new Date(value); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d }
-const weekKey = (value = new Date()) => localDate(weekStart(value))
-const dayIndex = value => (value.getDay() + 6) % 7
+
 const restDayFor = (value, settings = restSettings) => Number(settings.weekly[weekKey(value)] ?? 6)
 const isRestDate = (value, settings = restSettings) => {
 	const key = typeof value === 'string' ? value : localDate(value)
@@ -177,20 +57,20 @@ async function initializeWorkoutStorage() {
 		for (const item of legacyHistory) {
 			if (item?.date && item?.key) await saveWorkoutSession({ ...item, id: `${item.date}-${item.key}` })
 		}
-		localStorage.removeItem('treino.history.v1')
+		remove('treino.history.v1')
 	}
 	const legacyDraft = read('treino.session.v1', null)
 	if (legacyDraft?.key && Array.isArray(legacyDraft.checks) && Array.isArray(legacyDraft.logs)) {
 		const id = `${today()}-${legacyDraft.key}`
 		if (!await getWorkoutDraft(id)) await saveWorkoutDraft({ ...legacyDraft, id, date: today() })
-		localStorage.removeItem('treino.session.v1')
+		remove('treino.session.v1')
 	}
 	const legacyMeasurements = read(storageKeys.measures, [])
 	if (Array.isArray(legacyMeasurements) && legacyMeasurements.length) {
 		for (const [index, item] of legacyMeasurements.entries()) {
 			if (item?.date) await saveWorkoutMeasurement({ ...item, id: item.id || `${item.date}-${index}` })
 		}
-		localStorage.removeItem(storageKeys.measures)
+		remove(storageKeys.measures)
 	}
 	history = (await getWorkoutSessions()).sort((a, b) => b.date.localeCompare(a.date))
 	measurements = (await getWorkoutMeasurements()).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
@@ -277,13 +157,14 @@ function renderWorkout() {
 	const morningWalk = item.key === 'R'
 		? '<div class="progression"><strong>Manhã · descanso</strong><p>Domingo é dia de descanso. Se quiser, faça apenas mobilidade leve e confortável.</p></div>'
 		: '<div class="progression"><strong>Manhã · caminhada leve · 15–20 min</strong><p>Mantenha um ritmo confortável, sem transformar a caminhada em outra sessão intensa. <a href="https://www.youtube.com/watch?v=yFLk7mscFs4" target="_blank" rel="noopener noreferrer">Abrir demonstração de caminhada indoor sem saltos</a></p></div>'
+	const bandWarmup = ['A', 'B'].includes(item.key) ? '<div class="progression"><strong>Aquecimento de ombros com elástico</strong><p>Antes da força, faça 1 série leve de pull-apart com 12–15 repetições, sem chegar à fadiga. <button class="text-button" type="button" data-video-id="smSSXITNpCI" data-video-title="Pull-apart com elástico (aquecimento)">Ver demonstração</button></p></div>' : ''
 	if (!workout) {
 		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Recuperação</span></div>${morningWalk}<div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma 7–9 horas quando possível. Se a recuperação piorar ou houver fadiga persistente, troque uma sessão de força por descanso.</p></div>`
 		updateWorkoutFooter(item)
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
 	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
@@ -387,7 +268,7 @@ function openRestPlanner(fromReminder = false) {
 
 function saveRestPlanner() {
 	restSettings = restDraft
-	localStorage.setItem(restStorageKey, JSON.stringify(restSettings))
+	writeJSON(restStorageKey, restSettings)
 	restDraft = null
 	el('#rest-dialog').close()
 	refresh()
@@ -414,12 +295,12 @@ async function checkWeeklyRestReminder() {
 	const now = new Date()
 	if (now.getDay() !== 1) return
 	const currentWeek = weekKey(now)
-	if (localStorage.getItem('treino.rest-reminder-week.v1') === currentWeek) return
+	if (readText('treino.rest-reminder-week.v1') === currentWeek) return
 	if ('Notification' in window && Notification.permission === 'granted' && await showRestReminder()) {
-		localStorage.setItem('treino.rest-reminder-week.v1', currentWeek)
+		writeText('treino.rest-reminder-week.v1', currentWeek)
 		return
 	}
-	localStorage.setItem('treino.rest-reminder-week.v1', currentWeek)
+	writeText('treino.rest-reminder-week.v1', currentWeek)
 	openRestPlanner(true)
 }
 
@@ -529,7 +410,7 @@ function savePlan() {
 		next[key].exercises = parsed
 	}
 	plan = next
-	localStorage.setItem(storageKeys.plan, JSON.stringify(plan))
+	writeJSON(storageKeys.plan, plan)
 	el('#edit-dialog').close()
 	refresh()
 }
@@ -537,7 +418,7 @@ function savePlan() {
 function resetPlan() {
 	if (!confirm('Restaurar o plano original sugerido?')) return
 	plan = structuredClone(basePlan)
-	localStorage.removeItem(storageKeys.plan)
+	remove(storageKeys.plan)
 	el('#edit-dialog').close()
 	refresh()
 }

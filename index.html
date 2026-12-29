@@ -11,12 +11,12 @@
 	<link rel="manifest" href="manifest.webmanifest">
 	<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 	<link rel="stylesheet" href="styles.css">
-	<title>Treino — seu ritmo, sua evolução</title>
+	<title>gpTreino</title>
 </head>
 <body>
 	<div class="app-shell">
 		<aside class="sidebar">
-			<a class="brand" href="#inicio"><span class="brand-mark">t.</span><span>treino<span class="brand-period">.</span></span></a>
+			<a class="brand" href="#inicio" aria-label="gpTreino, início"><span class="brand-mark" aria-hidden="true">gp</span><span><span class="brand-accent">gp</span>Treino</span></a>
 			<div class="side-label">MENU</div>
 			<nav class="nav-list" aria-label="Navegação principal">
 				<a class="nav-link active" href="#inicio"><span class="material-symbols-outlined" aria-hidden="true">home</span> Visão geral</a>
@@ -39,6 +39,6 @@
 	<dialog id="session-dialog" class="modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">TREINO EM ANDAMENTO</span><h2 id="session-title">Treino A</h2></div><button class="close-button material-symbols-outlined" aria-label="Fechar">close</button></form><div class="session-body" id="session-body"></div></dialog>
 	<dialog id="edit-dialog" class="modal edit-modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">PERSONALIZE</span><h2>Seu plano</h2></div><button class="close-button material-symbols-outlined" aria-label="Fechar">close</button></form><p class="modal-hint">Edite exercícios, séries e repetições. Separe os exercícios por linha neste formato: nome | séries | repetições</p><div id="edit-fields"></div><div class="session-actions"><button id="reset-plan" class="text-button">Restaurar plano base</button><button id="save-plan" class="primary-button">Salvar alterações <span class="material-symbols-outlined" aria-hidden="true">check</span></button></div></dialog>
 	<dialog id="history-dialog" class="modal"><form method="dialog" class="modal-head"><div><span class="eyebrow">SEU CAMINHO</span><h2>Histórico</h2></div><button class="close-button material-symbols-outlined" aria-label="Fechar">close</button></form><div id="history-list" class="history-list"></div></dialog>
-	<script src="app.js" defer></script>
+	<script type="module" src="app.js"></script>
 </body>
 </html>
