@@ -1,4 +1,4 @@
-const CACHE = 'treino-shell-v32'
+const CACHE = 'treino-shell-v33'
 const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './assets/icon.svg']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
@@ -23,8 +23,16 @@ self.addEventListener('notificationclick', event => {
 })
 self.addEventListener('fetch', event => {
 	if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return
-	event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-		if (response.ok) caches.open(CACHE).then(cache => cache.put(event.request, response.clone()))
+	event.respondWith((async () => {
+		const cached = await caches.match(event.request)
+		if (cached) return cached
+		const response = await fetch(event.request)
+		if (response.ok) {
+			try {
+				const cache = await caches.open(CACHE)
+				await cache.put(event.request, response.clone())
+			} catch { }
+		}
 		return response
-	})))
+	})())
 })

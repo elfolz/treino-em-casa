@@ -70,9 +70,19 @@ async function workoutStoreRequest(storeName, mode, action) {
 	const database = await workoutDatabase
 	return new Promise((resolve, reject) => {
 		const transaction = database.transaction(storeName, mode)
-		const request = action(transaction.objectStore(storeName))
-		request.onsuccess = () => resolve(request.result)
+		let result
+		let request
+		try {
+			request = action(transaction.objectStore(storeName))
+		} catch (error) {
+			reject(error)
+			return
+		}
+		request.onsuccess = () => { result = request.result }
 		request.onerror = () => reject(request.error)
+		transaction.oncomplete = () => resolve(result)
+		transaction.onerror = () => reject(transaction.error || request.error)
+		transaction.onabort = () => reject(transaction.error || request.error || new Error('A transação do armazenamento foi cancelada.'))
 	})
 }
 const getWorkoutDraft = id => workoutStoreRequest('drafts', 'readonly', store => store.get(id))
@@ -82,7 +92,28 @@ const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', sto
 const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
 const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
 const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
-let plan = read(storageKeys.plan, basePlan)
+function loadPlan() {
+	const saved = read(storageKeys.plan, null)
+	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(basePlan)
+	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
+	const next = structuredClone(basePlan)
+	for (const key of ['A', 'B', 'C']) {
+		const exercises = saved[key]?.exercises
+		if (!Array.isArray(exercises) || !exercises.length || exercises.length > 30) return structuredClone(basePlan)
+		if (exercises.some(exercise => !exercise || typeof exercise !== 'object' || Array.isArray(exercise)
+			|| typeof exercise.name !== 'string' || !exercise.name.trim() || exercise.name.length > 120
+			|| !Number.isInteger(exercise.sets) || exercise.sets < 1 || exercise.sets > 8
+			|| typeof exercise.reps !== 'string' || exercise.reps.length > 80
+			|| typeof exercise.cue !== 'string' || exercise.cue.length > 500
+			|| !allowedTypes.has(exercise.type))) return structuredClone(basePlan)
+		next[key].exercises = exercises.map(exercise => ({
+			name: exercise.name.trim(), sets: exercise.sets, reps: exercise.reps,
+			cue: exercise.cue, type: exercise.type
+		}))
+	}
+	return next
+}
+let plan = loadPlan()
 let history = []
 let measurements = []
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
@@ -185,7 +216,7 @@ function renderTabs() {
 	const root = el('#day-tabs')
 	const schedule = getSchedule()
 	root.innerHTML = schedule.map((item, index) => {
-		const done = history.some(entry => entry.date === today() && entry.key === item.key)
+		const done = item.key !== 'R' && history.some(entry => entry.date === item.date && entry.key === item.key)
 		const marker = item.key === 'R' ? 'off' : item.key
 		return `<button class="day-tab ${index === selectedDay ? 'active' : ''} ${done ? 'complete' : ''}" role="tab" aria-selected="${index === selectedDay}" data-day="${index}"><b>${item.day}</b><small>${done ? '<span class="material-symbols-outlined" aria-label="Concluído">check</span>' : marker}</small></button>`
 	}).join('')
@@ -234,7 +265,7 @@ function renderWorkout() {
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${workout.name} · ${workout.focus}</strong><span>${workout.duration} · pausa ${workout.rest}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div><div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
 	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
@@ -460,7 +491,7 @@ async function finishWorkout() {
 
 function editPlan() {
 	const root = el('#edit-fields')
-	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${plan[key].name} · ${plan[key].focus}</label><textarea id="plan-${key}" data-plan="${key}">${plan[key].exercises.map(exercise => `${exercise.name} | ${exercise.sets} | ${exercise.reps}`).join('\n')}</textarea></div>`).join('')
+	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${escapeHTML(plan[key].name)} · ${escapeHTML(plan[key].focus)}</label><textarea id="plan-${key}" data-plan="${key}">${plan[key].exercises.map(exercise => `${escapeHTML(exercise.name)} | ${exercise.sets} | ${escapeHTML(exercise.reps)}`).join('\n')}</textarea></div>`).join('')
 	el('#edit-dialog').showModal()
 }
 
@@ -469,11 +500,14 @@ function savePlan() {
 	for (const key of ['A', 'B', 'C']) {
 		const lines = el(`#plan-${key}`).value.split('\n').map(line => line.trim()).filter(Boolean)
 		if (!lines.length) { alert(`Mantenha ao menos um exercício no Treino ${key}.`); return }
+		if (lines.length > 30) { alert(`Use no máximo 30 exercícios no Treino ${key}.`); return }
 		const parsed = lines.map(line => {
 			const [name, setsText = '3', reps = '8–12 repetições'] = line.split('|').map(part => part.trim())
+			if (!name || name.length > 120 || reps.length > 80) return null
 			const original = basePlan[key].exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
 			return { ...original, name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: original?.cue || 'Faça o movimento com controle e amplitude confortável.', type: original?.type || (/barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push') }
 		})
+		if (parsed.some(exercise => !exercise)) { alert(`Confira nome e repetições dos exercícios do Treino ${key}.`); return }
 		next[key].exercises = parsed
 	}
 	plan = next
