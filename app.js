@@ -37,6 +37,7 @@ const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-f
 const storageKeys = { plan: 'treino.plan.v3', legacyPlan: 'treino.plan.v2', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
 const measurementFields = [
+	{ key: 'abdomen', inputLabel: 'Abdômen (cm)', label: 'Abdômen', unit: 'cm', step: '0.1' },
 	{ key: 'arm', inputLabel: 'Braço (cm)', label: 'Braço', unit: 'cm', step: '0.1' },
 	{ key: 'chest', inputLabel: 'Peitoral (cm)', label: 'Peitoral', unit: 'cm', step: '0.1' },
 	{ key: 'shoulders', inputLabel: 'Ombros (cm)', label: 'Ombros', unit: 'cm', step: '0.1' },
