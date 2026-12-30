@@ -1034,6 +1034,73 @@ footer span {
 	color: var(--ink);
 	box-shadow: 0 20px 70px #0009
 }
+.timer-modal {
+	width: min(390px, calc(100% - 28px));
+	transition: opacity 250ms ease-in-out, transform 250ms ease-in-out
+}
+.timer-body {
+	display: grid;
+	justify-items: center;
+	gap: 12px;
+	padding: 24px
+}
+.timer-target,
+.timer-status {
+	margin: 0;
+	color: var(--muted);
+	font-size: 12px;
+	text-align: center
+}
+.timer-display {
+	color: var(--mint);
+	font: 700 clamp(52px, 16vw, 76px) 'Oxanium', sans-serif;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+	transition: color 250ms ease-in-out
+}
+.timer-start {
+	min-width: 140px;
+	justify-content: center;
+	transition: background-color 250ms ease-in-out, border-color 250ms ease-in-out, color 250ms ease-in-out
+}
+.timer-start.timer-stop {
+	border-color: rgba(50, 100, 255, .45);
+	background: rgba(50, 100, 255, .12);
+	color: #7895ff
+}
+.timer-trigger {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+	transition: background-color 250ms ease-in-out, border-color 250ms ease-in-out, color 250ms ease-in-out
+}
+.timer-trigger .material-symbols-outlined {
+	font-size: 15px
+}
+.incomplete-workout-dialog {
+	width: min(430px, calc(100% - 28px));
+	transition: opacity 250ms ease-in-out, transform 250ms ease-in-out
+}
+.incomplete-workout-body {
+	padding: 20px 22px 22px
+}
+.incomplete-workout-body p {
+	margin: 0;
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.5
+}
+.incomplete-workout-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 20px
+}
+.incomplete-workout-actions button {
+	transition: background-color 250ms ease-in-out, border-color 250ms ease-in-out, color 250ms ease-in-out
+}
 #session-dialog[open] {
 	display: flex;
 	flex-direction: column;

@@ -38,6 +38,13 @@ let authGeneration = 0
 let draftSyncTimer = null
 let deferredInstall = null
 let restDraft = null
+let timerInterval = null
+let timerStartedAt = 0
+let timerElapsedMs = 0
+let timerWakeLock = null
+let timerWakeLockRequest = 0
+let timerWakeLockUnavailable = false
+let timerCloseBlocked = false
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 
 const el = (selector, root = document) => root.querySelector(selector)
@@ -392,11 +399,96 @@ function renderWorkout() {
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.workoutId}" data-date="${item.date}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div>${renderWorkoutTipsCarousel()}`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}${isTimedExercise(exercise) ? '<button class="exercise-action timer-trigger" type="button" data-timer-exercise="' + index + '"><span class="material-symbols-outlined" aria-hidden="true">timer</span> Cronômetro</button>' : ''}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.workoutId}" data-date="${item.date}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div>${renderWorkoutTipsCarousel()}`
 	setupWorkoutTipsCarousel(root)
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise), button.dataset.date)))
+	root.querySelectorAll('[data-timer-exercise]').forEach(button => button.addEventListener('click', () => openExerciseTimer(exercises[Number(button.dataset.timerExercise)])))
 	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
+}
+
+function isTimedExercise(exercise) {
+	return /segundos?|\bs\b/i.test(exercise.reps)
+}
+
+function formatTimer(milliseconds) {
+	const totalSeconds = Math.floor(milliseconds / 1000)
+	return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`
+}
+
+function renderExerciseTimer() {
+	el('#exercise-timer-display').textContent = formatTimer(timerElapsedMs)
+	el('#exercise-timer-start').textContent = timerInterval ? 'Parar' : 'Iniciar'
+	el('#exercise-timer-start').classList.toggle('timer-stop', Boolean(timerInterval))
+	el('#exercise-timer-status').textContent = timerInterval
+		? timerCloseBlocked ? 'Pare o cronômetro antes de fechar esta janela.' : timerWakeLockUnavailable ? 'Cronômetro em andamento · bloqueio de tela indisponível neste aparelho.' : timerWakeLock ? 'Cronômetro em andamento · tela ativa.' : 'Cronômetro em andamento · ativando tela.'
+		: 'Toque em iniciar para começar.'
+}
+
+async function requestTimerWakeLock() {
+	if (!timerInterval || document.visibilityState !== 'visible') return
+	if (!navigator.wakeLock?.request) {
+		timerWakeLockUnavailable = true
+		renderExerciseTimer()
+		return
+	}
+	const requestId = ++timerWakeLockRequest
+	try {
+		const wakeLock = await navigator.wakeLock.request('screen')
+		if (!timerInterval || requestId !== timerWakeLockRequest) {
+			await wakeLock.release()
+			return
+		}
+		timerWakeLock = wakeLock
+		wakeLock.addEventListener('release', () => { if (timerWakeLock === wakeLock) timerWakeLock = null }, { once: true })
+	} catch {
+		timerWakeLockUnavailable = true
+		renderExerciseTimer()
+	}
+}
+
+function stopExerciseTimer() {
+	if (timerInterval) clearInterval(timerInterval)
+	timerInterval = null
+	timerStartedAt = 0
+	timerElapsedMs = 0
+	timerWakeLockUnavailable = false
+	timerCloseBlocked = false
+	timerWakeLockRequest++
+	const wakeLock = timerWakeLock
+	timerWakeLock = null
+	if (wakeLock && !wakeLock.released) wakeLock.release().catch(() => {})
+	renderExerciseTimer()
+}
+
+function preventRunningTimerClose(event) {
+	if (!timerInterval) return
+	event.preventDefault()
+	timerCloseBlocked = true
+	el('#exercise-timer-status').textContent = 'Pare o cronômetro antes de fechar esta janela.'
+}
+
+function openExerciseTimer(exercise) {
+	stopExerciseTimer()
+	el('#exercise-timer-title').textContent = exercise.name
+	el('#exercise-timer-target').textContent = `Alvo: ${exercise.reps}`
+	el('#exercise-timer-dialog').showModal()
+}
+
+function toggleExerciseTimer() {
+	if (timerInterval) {
+		stopExerciseTimer()
+		return
+	}
+	timerStartedAt = performance.now()
+	timerWakeLockUnavailable = false
+	timerCloseBlocked = false
+	timerInterval = setInterval(() => {
+		timerElapsedMs = performance.now() - timerStartedAt
+		renderExerciseTimer()
+	}, 100)
+	renderExerciseTimer()
+	requestTimerWakeLock()
 }
 
 function updateWorkoutFooter(item = getSchedule()[selectedDay]) {
@@ -411,7 +503,7 @@ function updateWorkoutFooter(item = getSchedule()[selectedDay]) {
 	const total = active ? session.checks.flat().length : workout.exercises.reduce((sum, exercise) => sum + exercise.sets, 0)
 	const done = active ? session.checks.flat().filter(Boolean).length : Number(saved?.sets) || 0
 	progress.textContent = active || saved ? `${done} de ${total} séries feitas` : `0 de ${total} séries feitas`
-	button.disabled = !active || done === 0
+	button.disabled = !active
 	button.innerHTML = `${saved && !active ? 'Treino concluído' : 'Concluir treino'} <span class="material-symbols-outlined" aria-hidden="true">${saved && !active ? 'check_circle' : 'check'}</span>`
 }
 
@@ -613,9 +705,17 @@ function renderSession() {
 	updateExerciseCompletion()
 }
 
-async function finishWorkout() {
+async function finishWorkout(confirmedIncomplete = false) {
 	const doneSets = session.checks.flat().filter(Boolean).length
-	if (!doneSets) return
+	const totalSets = session.checks.flat().length
+	const incompleteSets = totalSets - doneSets
+	if (incompleteSets && confirmedIncomplete !== true) {
+		el('#incomplete-workout-message').textContent = incompleteSets === 1
+			? 'Ainda falta concluir 1 série. Quer concluir o treino mesmo assim?'
+			: `Ainda faltam concluir ${incompleteSets} séries. Quer concluir o treino mesmo assim?`
+		el('#incomplete-workout-dialog').showModal()
+		return
+	}
 	const updatedAt = Date.now()
 	const date = session.date
 	const previous = history.find(item => item.date === date && item.workoutId === session.workoutId)
@@ -762,11 +862,29 @@ el('#start-workout').addEventListener('click', () => {
 el('#edit-plan').addEventListener('click', editPlan)
 el('#save-plan').addEventListener('click', savePlan)
 el('#reset-plan').addEventListener('click', resetPlan)
-el('#finish-workout').addEventListener('click', finishWorkout)
+el('#finish-workout').addEventListener('click', () => finishWorkout())
+el('#incomplete-workout-cancel').addEventListener('click', () => el('#incomplete-workout-dialog').close())
+el('#incomplete-workout-confirm').addEventListener('click', () => {
+	el('#incomplete-workout-dialog').close()
+	finishWorkout(true)
+})
+el('#incomplete-workout-dialog').addEventListener('click', event => { if (event.target === el('#incomplete-workout-dialog')) el('#incomplete-workout-dialog').close() })
 el('#history-button').addEventListener('click', openHistory)
 el('#rest-settings').addEventListener('click', () => openRestPlanner())
 el('#save-rest-settings').addEventListener('click', saveRestPlanner)
 el('#enable-notifications').addEventListener('click', enableRestReminders)
+el('#exercise-timer-start').addEventListener('click', toggleExerciseTimer)
+el('#exercise-timer-dialog').addEventListener('cancel', preventRunningTimerClose)
+el('#exercise-timer-dialog').addEventListener('submit', preventRunningTimerClose)
+el('#exercise-timer-dialog').addEventListener('close', stopExerciseTimer)
+el('#exercise-timer-dialog').addEventListener('click', event => {
+	if (event.target !== el('#exercise-timer-dialog')) return
+	if (timerInterval) {
+		preventRunningTimerClose(event)
+		return
+	}
+	el('#exercise-timer-dialog').close()
+})
 el('#rest-prev-month').addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() - 1); renderRestPlanner() })
 el('#rest-next-month').addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() + 1); renderRestPlanner() })
 el('#session-dialog').addEventListener('click', event => { if (event.target === el('#session-dialog')) el('#session-dialog').close() })
@@ -776,7 +894,12 @@ el('#rest-dialog').addEventListener('click', event => { if (event.target === el(
 window.addEventListener('message', event => {
 	if (event.data?.type === 'OPEN_REST_PLANNER') openRestPlanner(true)
 })
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeeklyRestReminder() })
+document.addEventListener('visibilitychange', () => {
+	if (!document.hidden) {
+		checkWeeklyRestReminder()
+		if (timerInterval && !timerWakeLock) requestTimerWakeLock()
+	}
+})
 window.addEventListener('pageshow', checkWeeklyRestReminder)
 document.addEventListener('click', event => {
 	const button = event.target.closest('[data-exercise-id]')
