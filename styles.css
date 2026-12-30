@@ -1030,6 +1030,98 @@ main {
 	line-height: 1.6
 }
 
+.tips-carousel {
+	margin-top: 2px
+}
+
+.tips-track {
+	display: grid
+}
+
+.tips-slide {
+	grid-area: 1 / 1;
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none
+}
+
+.tips-slide.active {
+	visibility: visible;
+	opacity: 1;
+	pointer-events: auto;
+	animation: tips-arrive .28s ease-out
+}
+
+.tips-controls {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 8px
+}
+
+.tips-arrow,
+.tips-toggle {
+	display: grid;
+	width: 34px;
+	height: 34px;
+	place-items: center;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface-raised);
+	color: var(--ink);
+	cursor: pointer
+}
+
+.tips-arrow .material-symbols-outlined,
+.tips-toggle .material-symbols-outlined {
+	font-size: 19px
+}
+
+.tips-dots {
+	display: flex;
+	align-items: center;
+	gap: 8px
+}
+
+.tips-dot {
+	width: 8px;
+	height: 8px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--line);
+	cursor: pointer
+}
+
+.tips-dot.active {
+	width: 20px;
+	border-radius: 8px;
+	background: var(--mint)
+}
+
+.tips-arrow:hover,
+.tips-toggle:hover,
+.tips-dot:hover {
+	border-color: var(--mint)
+}
+
+.tips-arrow:focus-visible,
+.tips-toggle:focus-visible,
+.tips-dot:focus-visible {
+	outline: 2px solid var(--mint);
+	outline-offset: 3px
+}
+
+@keyframes tips-arrive {
+	from { opacity: .5; transform: translateY(4px) }
+	to { opacity: 1; transform: translateY(0) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tips-slide.active { animation: none }
+}
+
 footer {
 	padding: 22px 3px 8px;
 	color: var(--muted);

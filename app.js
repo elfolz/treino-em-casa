@@ -1,10 +1,11 @@
-import { basePlan, videoGuides, shortVideoIds } from './workout-config.js'
+import { basePlan, getPlanForDate, preDumbbellPlan, equipmentTransitionDate, videoGuides, shortVideoIds } from './workout-config.js'
 import {
 	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
 	getWorkoutDraft, saveWorkoutDraft, deleteWorkoutDraft, getWorkoutSessions,
 	saveWorkoutSession, getWorkoutMeasurements, saveWorkoutMeasurement
 } from './storage.js'
 import { escapeHTML, localDate, today, dateLabel, weekStart, weekKey, dayIndex } from './date-utils.js'
+import { renderWorkoutTipsCarousel, setupWorkoutTipsCarousel, stopWorkoutTipsCarousel } from './workout-tips.js'
 
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
@@ -18,6 +19,7 @@ const measurementFields = [
 	{ key: 'pushups', inputLabel: 'Reps máximas em flexões', label: 'Flexões', unit: 'reps', step: '1' }
 ]
 let plan = loadPlan()
+let temporaryBandPlan = read('treino.plan.pre-dumbbell.v1', structuredClone(preDumbbellPlan))
 let history = []
 let measurements = []
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
@@ -48,7 +50,7 @@ function getSchedule(value = new Date()) {
 		return { day, key, date: localDate(date) }
 	})
 }
-const getWorkout = key => key === 'R' ? null : plan[key]
+const getWorkout = (key, date = today()) => key === 'R' ? null : getPlanForDate(date, plan, temporaryBandPlan)[key]
 const completedOn = date => history.some(item => item.date === date)
 
 async function initializeWorkoutStorage() {
@@ -104,7 +106,7 @@ function renderDate() {
 	el('#today-date').textContent = d.toLocaleUpperCase('pt-BR')
 	el('#rest-summary').textContent = weekdayNames[restDayFor(new Date())]
 	const todayWorkout = getSchedule()[dayIndex(new Date())]
-	const workout = getWorkout(todayWorkout.key)
+	const workout = getWorkout(todayWorkout.key, todayWorkout.date)
 	el('#hero-title').textContent = workout ? `${workout.name} · ${workout.focus}.` : 'Dia de recuperar.'
 	el('#hero-summary').textContent = workout ? `${workout.exercises.length} exercícios · ${workout.duration} · respeite seu ritmo.` : 'Descanse. A recuperação também faz parte do treino.'
 	el('#start-workout').innerHTML = workout ? 'Começar treino <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>' : 'Ver meu plano <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>'
@@ -131,7 +133,7 @@ function isExerciseComplete(item, exercise, index) {
 }
 
 function updateExerciseCompletion(item = getSchedule()[selectedDay]) {
-	const workout = getWorkout(item.key)
+	const workout = getWorkout(item.key, item.date)
 	if (!workout) return
 	el('#workout-detail').querySelectorAll('[data-open]').forEach(button => {
 		const index = Number(button.dataset.exercise)
@@ -150,9 +152,10 @@ function updateExerciseCompletion(item = getSchedule()[selectedDay]) {
 }
 
 function renderWorkout() {
+	stopWorkoutTipsCarousel()
 	const schedule = getSchedule()
 	const item = schedule[selectedDay]
-	const workout = getWorkout(item.key)
+	const workout = getWorkout(item.key, item.date)
 	const root = el('#workout-detail')
 	const morningWalk = item.key === 'R'
 		? '<div class="progression"><strong>Manhã · descanso</strong><p>Domingo é dia de descanso. Se quiser, faça apenas mobilidade leve e confortável.</p></div>'
@@ -164,7 +167,8 @@ function renderWorkout() {
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div><div class="progression"><strong>Execução e progressão</strong><p>Aqueça por 3–5 min antes da força. Nas duas primeiras semanas, faça 2 séries por exercício se estiver retomando. Depois, use o volume indicado; mantenha 1–3 repetições em reserva e descanse 60–120 s ou mais se precisar. Ao atingir o topo das repetições com boa técnica em todas as séries, aumente gradualmente a resistência. Registre faixa, repetições e esforço.</p></div><div class="progression"><strong>Faixas e segurança</strong><p>Verde: cerca de 4,5–16 kg; amarela: 14–27 kg; preta: 18–36 kg. A força varia com o alongamento: escolha pela dificuldade real e confira o kit. Verifique a faixa, a barra e os pontos de apoio; não prenda em móveis instáveis nem perto de bordas cortantes. Pare se houver dor aguda, tontura ou mal-estar.</p></div><div class="progression"><strong>Alimentação e recuperação</strong><p>Priorize calorias próximas da manutenção e evite cortes agressivos. Cerca de 100 g de proteína ao dia é uma referência geral para adulto saudável. Acompanhe a média do peso e meça a cintura semanalmente. O pump é temporário e a gordura abdominal reduz com a gordura corporal total; não há redução localizada.</p></div>`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div>${renderWorkoutTipsCarousel()}`
+	setupWorkoutTipsCarousel(root)
 	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
 	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
@@ -174,7 +178,7 @@ function updateWorkoutFooter(item = getSchedule()[selectedDay]) {
 	const footer = el('#workout-session-footer')
 	const button = el('#finish-workout')
 	const progress = el('#session-progress')
-	const workout = getWorkout(item.key)
+	const workout = getWorkout(item.key, item.date)
 	footer.hidden = !workout
 	if (!workout) return
 	const active = session?.key === item.key
@@ -311,7 +315,7 @@ async function enableRestReminders() {
 }
 
 async function createSessionState(key, focusIndex = -1, draftOnly = false) {
-	const workout = getWorkout(key)
+	const workout = getWorkout(key, today())
 	if (!workout) return null
 	const exercises = workout.exercises
 	const draft = await getWorkoutDraft(`${today()}-${key}`)
@@ -390,12 +394,15 @@ async function finishWorkout() {
 
 function editPlan() {
 	const root = el('#edit-fields')
-	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${escapeHTML(plan[key].name)} · ${escapeHTML(plan[key].focus)}</label><textarea id="plan-${key}" data-plan="${key}">${plan[key].exercises.map(exercise => `${escapeHTML(exercise.name)} | ${exercise.sets} | ${escapeHTML(exercise.reps)}`).join('\n')}</textarea></div>`).join('')
+	const editingPlan = getPlanForDate(today(), plan, temporaryBandPlan)
+	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${escapeHTML(editingPlan[key].name)} · ${escapeHTML(editingPlan[key].focus)}</label><textarea id="plan-${key}" data-plan="${key}">${editingPlan[key].exercises.map(exercise => `${escapeHTML(exercise.name)} | ${exercise.sets} | ${escapeHTML(exercise.reps)}`).join('\n')}</textarea></div>`).join('')
 	el('#edit-dialog').showModal()
 }
 
 function savePlan() {
-	const next = structuredClone(basePlan)
+	const editingTemporaryPlan = today() <= equipmentTransitionDate
+	const sourcePlan = getPlanForDate(today(), plan, temporaryBandPlan)
+	const next = structuredClone(sourcePlan)
 	for (const key of ['A', 'B', 'C']) {
 		const lines = el(`#plan-${key}`).value.split('\n').map(line => line.trim()).filter(Boolean)
 		if (!lines.length) { alert(`Mantenha ao menos um exercício no Treino ${key}.`); return }
@@ -403,14 +410,19 @@ function savePlan() {
 		const parsed = lines.map(line => {
 			const [name, setsText = '3', reps = '8–12 repetições'] = line.split('|').map(part => part.trim())
 			if (!name || name.length > 120 || reps.length > 80) return null
-			const original = basePlan[key].exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
+			const original = sourcePlan[key].exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
 			return { ...original, name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: original?.cue || 'Faça o movimento com controle e amplitude confortável.', type: original?.type || (/barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push') }
 		})
 		if (parsed.some(exercise => !exercise)) { alert(`Confira nome e repetições dos exercícios do Treino ${key}.`); return }
 		next[key].exercises = parsed
 	}
-	plan = next
-	writeJSON(storageKeys.plan, plan)
+	if (editingTemporaryPlan) {
+		temporaryBandPlan = next
+		writeJSON('treino.plan.pre-dumbbell.v1', temporaryBandPlan)
+	} else {
+		plan = next
+		writeJSON(storageKeys.plan, plan)
+	}
 	el('#edit-dialog').close()
 	refresh()
 }
@@ -418,7 +430,9 @@ function savePlan() {
 function resetPlan() {
 	if (!confirm('Restaurar o plano original sugerido?')) return
 	plan = structuredClone(basePlan)
+	temporaryBandPlan = structuredClone(preDumbbellPlan)
 	remove(storageKeys.plan)
+	remove('treino.plan.pre-dumbbell.v1')
 	el('#edit-dialog').close()
 	refresh()
 }

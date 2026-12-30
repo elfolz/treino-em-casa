@@ -1,5 +1,5 @@
-const CACHE = 'treino-shell-v42'
-const FILES = ['./', './index.html', './styles.css', './app.js', './workout-config.js', './storage.js', './date-utils.js', './manifest.webmanifest', './assets/icon.svg']
+const CACHE = 'treino-shell-v46'
+const FILES = ['./', './index.html', './styles.css', './app.js', './workout-config.js', './storage.js', './date-utils.js', './workout-tips.js', './manifest.webmanifest', './assets/icon.svg', './assets/share-card.png']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
 	self.skipWaiting()

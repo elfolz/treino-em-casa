@@ -34,6 +34,24 @@ export const basePlan = {
 		]
 	}
 }
+export const equipmentTransitionDate = '2027-01-06'
+export const preDumbbellPlan = structuredClone(basePlan)
+const replaceExercise = (key, name, replacement) => {
+	const exercises = preDumbbellPlan[key].exercises
+	const index = exercises.findIndex(exercise => exercise.name === name)
+	if (index >= 0) exercises[index] = replacement
+}
+replaceExercise('A', 'Supino com halteres no banco', { name: 'Supino no chão com elástico', sets: 3, reps: '8–12 repetições', cue: 'Passe a faixa pelas costas e segure as pontas. Empurre para cima sem arquear a lombar e confira a faixa antes de cada série.', type: 'band' })
+replaceExercise('A', 'Desenvolvimento sentado com halteres', { name: 'Desenvolvimento de ombros com elástico', sets: 2, reps: '8–12 repetições', cue: 'Pise no centro da faixa e empurre as mãos para cima com controle. Mantenha o tronco firme e verifique a faixa.', type: 'band' })
+replaceExercise('A', 'Elevação lateral com halteres', { name: 'Elevação lateral com elástico', sets: 2, reps: '12–15 repetições', cue: 'Pise no centro da faixa e eleve as mãos para os lados até perto dos ombros, sem embalo.', type: 'band' })
+replaceExercise('A', 'Extensão de tríceps deitado com halter', { name: 'Extensão de tríceps com elástico', sets: 2, reps: '12–15 repetições', cue: 'Prenda a faixa em uma ancoragem alta apropriada, conforme as instruções do kit. Mantenha os cotovelos junto ao corpo e estenda os braços sem balançar o tronco.', type: 'band' })
+preDumbbellPlan.A.exercises = preDumbbellPlan.A.exercises.filter((exercise, index) => exercise.name !== 'Extensão de tríceps com elástico' || index === preDumbbellPlan.A.exercises.findIndex(item => item.name === exercise.name))
+replaceExercise('B', 'Remada unilateral com halter apoiada no banco', { name: 'Remada com elástico', sets: 3, reps: '10–15 repetições', cue: 'Prenda a faixa em um ponto firme à frente, puxe os cotovelos para trás e retorne devagar. Confira a ancoragem antes de começar.', type: 'band' })
+replaceExercise('B', 'Rosca direta com halteres', { name: 'Rosca direta com elástico', sets: 2, reps: '10–15 repetições', cue: 'Pise no centro da faixa, mantenha os cotovelos junto ao corpo e flexione os braços sem balançar o tronco.', type: 'band' })
+replaceExercise('B', 'Rosca martelo com halteres', { name: 'Rosca martelo com elástico', sets: 2, reps: '10–15 repetições', cue: 'Pise no centro da faixa e segure as pontas com as palmas voltadas uma para a outra. Flexione os cotovelos sem embalo.', type: 'band' })
+replaceExercise('C', 'Agachamento goblet com halter', { name: 'Agachamento com elástico', sets: 3, reps: '10–15 repetições', cue: 'Pise no centro da faixa e segure as pontas junto aos ombros. Agache com os pés apoiados e o tronco firme.', type: 'band' })
+replaceExercise('C', 'Terra romeno com halteres', { name: 'Terra romeno com elástico', sets: 3, reps: '10–15 repetições', cue: 'Pise na faixa e segure as pontas. Leve o quadril para trás com joelhos levemente flexionados, mantendo a coluna neutra.', type: 'band' })
+export const getPlanForDate = (date, currentPlan, temporaryPlan = preDumbbellPlan) => date <= equipmentTransitionDate ? temporaryPlan : currentPlan
 export const videoGuides = {
 	'Pull-apart com elástico': 'smSSXITNpCI',
 	'Face pull com elástico': 'nLA5q0gyI_Y',
