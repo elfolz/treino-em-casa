@@ -1,5 +1,5 @@
-const CACHE = 'treino-shell-v53'
-const FILES = ['./', './index.html', './styles.css', './app.js', './firebase-config.js', './firebase-sync.js', './workout-config.js', './storage.js', './date-utils.js', './workout-tips.js', './manifest.webmanifest', './assets/icon.svg', './assets/share-card.png']
+const CACHE = 'treino-shell-v58'
+const FILES = ['./', './index.html', './styles.css', './app.js', './firebase-config.js', './firebase-sync.js', './workout-config.js', './storage.js', './date-utils.js', './environment-utils.js', './workout-tips.js', './manifest.webmanifest', './assets/icon.svg', './assets/share-card.png']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
 	self.skipWaiting()
@@ -24,7 +24,7 @@ self.addEventListener('notificationclick', event => {
 self.addEventListener('fetch', event => {
 	if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return
 	event.respondWith((async () => {
-		const cached = await caches.match(event.request)
+		const cached = await caches.match(event.request, { ignoreSearch: event.request.mode === 'navigate' })
 		if (cached) return cached
 		const response = await fetch(event.request)
 		if (response.ok) {

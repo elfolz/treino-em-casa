@@ -1,12 +1,13 @@
-import { basePlan, getPlanForDate, preDumbbellPlan, equipmentTransitionDate, videoGuides, shortVideoIds } from './workout-config.js'
+import { basePlan, exerciseIds, getPlanForDate, preDumbbellPlan, equipmentTransitionDate, videoGuides, shortVideoIds, workoutIds } from './workout-config.js'
 import {
 	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
 	getWorkoutDraft, getWorkoutDrafts, saveWorkoutDraft, deleteWorkoutDraft, clearWorkoutDrafts, getWorkoutSessions,
-	saveWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements
+	saveWorkoutSession, deleteWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements, normalizePlan
 } from './storage.js'
 import { signInWithGoogle, signOutFromFirebase, watchAuthState, syncUserData, watchUserData, saveUserRecord, deleteUserRecord } from './firebase-sync.js'
 import { escapeHTML, localDate, today, dateLabel, weekStart, weekKey, dayIndex } from './date-utils.js'
 import { renderWorkoutTipsCarousel, setupWorkoutTipsCarousel, stopWorkoutTipsCarousel } from './workout-tips.js'
+import { createUuid, isLocalHost } from './environment-utils.js'
 
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
@@ -20,7 +21,10 @@ const measurementFields = [
 	{ key: 'pushups', inputLabel: 'Reps máximas em flexões', label: 'Flexões', unit: 'reps', step: '1' }
 ]
 let plan = loadPlan()
-let temporaryBandPlan = read('treino.plan.pre-dumbbell.v1', structuredClone(preDumbbellPlan))
+const temporaryPlanStorageKey = 'treino.plan.pre-dumbbell.v1'
+const savedTemporaryBandPlan = read(temporaryPlanStorageKey, null)
+let temporaryBandPlan = normalizePlan(savedTemporaryBandPlan || structuredClone(preDumbbellPlan), preDumbbellPlan)
+if (savedTemporaryBandPlan && JSON.stringify(savedTemporaryBandPlan) !== JSON.stringify(temporaryBandPlan)) writeJSON(temporaryPlanStorageKey, temporaryBandPlan)
 let history = []
 let measurements = []
 let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
@@ -52,11 +56,72 @@ function getSchedule(value = new Date()) {
 		const date = new Date(monday)
 		date.setDate(date.getDate() + index)
 		const key = isRestDate(date) ? 'R' : ['A', 'B', 'C', 'A', 'B', 'C'][workoutIndex++ % 6]
-		return { day, key, date: localDate(date) }
+		const dateKey = localDate(date)
+		return { day, key, date: dateKey, workoutId: getWorkout(key, dateKey)?.id || null }
 	})
 }
 const getWorkout = (key, date = today()) => key === 'R' ? null : getPlanForDate(date, plan, temporaryBandPlan)[key]
+const getWorkoutSlot = workoutId => Object.keys(workoutIds).find(key => workoutIds[key] === workoutId) || null
+const getWorkoutById = (workoutId, date = today()) => {
+	const key = getWorkoutSlot(workoutId)
+	return key ? getWorkout(key, date) : null
+}
 const completedOn = date => history.some(item => item.date === date)
+
+const legacyExerciseNameMap = new Map([['Pelvic tilt (inclinação pélvica posterior)', 'Inclinação pélvica posterior']])
+function normalizeWorkoutRecord(record) {
+	let date = record?.date
+	const key = getWorkoutSlot(record?.workoutId) || record?.slot || record?.key
+	if (!record?.workoutId && record?.key && date) {
+		const schedule = getSchedule(new Date(`${date}T12:00:00`))
+		if (schedule.find(item => item.date === date)?.key !== key) {
+			const plannedDate = schedule.filter(item => item.key === key && item.date <= date).at(-1)?.date
+			if (plannedDate) date = plannedDate
+		}
+	}
+	const workout = key && date ? getWorkout(key, date) : getWorkoutById(record?.workoutId, date)
+	if (!date || !workout) return record
+	const workoutId = workout.id
+	const exercises = Array.isArray(record.exercises) ? record.exercises.map(saved => {
+		const canonicalName = saved?.id ? saved.name : legacyExerciseNameMap.get(saved?.name) || saved?.name
+		const configured = saved?.id
+			? workout.exercises.find(exercise => exercise.id === saved.id)
+			: workout.exercises.find(exercise => exercise.name === canonicalName)
+		return { ...saved, id: configured?.id || saved?.id || createUuid(), name: canonicalName || saved?.name }
+	}) : []
+	const rest = { ...record }
+	delete rest.key
+	return { ...rest, id: `${date}-${workoutId}`, date, workoutId, slot: getWorkoutSlot(workoutId) || key, name: record.name || workout.name, focus: record.focus || workout.focus, exercises }
+}
+
+function normalizeWorkoutDraftIdentity(draft) {
+	let date = draft?.date || draft?.id?.slice(0, 10)
+	const slot = getWorkoutSlot(draft?.workoutId) || draft?.slot || draft?.key
+	if (!draft?.workoutId && draft?.key && date) {
+		const schedule = getSchedule(new Date(`${date}T12:00:00`))
+		if (schedule.find(item => item.date === date)?.key !== slot) {
+			const plannedDate = schedule.filter(item => item.key === slot && item.date <= date).at(-1)?.date
+			if (plannedDate) date = plannedDate
+		}
+	}
+	const workout = slot && date ? getWorkout(slot, date) : getWorkoutById(draft?.workoutId, date)
+	if (!workout) return draft
+	const rest = { ...draft }
+	delete rest.key
+	return { ...rest, id: `${date}-${workout.id}`, date, workoutId: workout.id, slot: getWorkoutSlot(workout.id) || slot }
+}
+
+function normalizeRecords(records, normalize) {
+	const byId = new Map()
+	const legacyIds = []
+	for (const record of records) {
+		const normalized = normalize(record)
+		if (record.id !== normalized.id) legacyIds.push(record.id)
+		const current = byId.get(normalized.id)
+		if (!current || Number(normalized.updatedAt) >= Number(current.updatedAt)) byId.set(normalized.id, normalized)
+	}
+	return { records: [...byId.values()], legacyIds }
+}
 
 async function initializeWorkoutStorage() {
 	const legacyHistory = read('treino.history.v1', [])
@@ -68,8 +133,9 @@ async function initializeWorkoutStorage() {
 	}
 	const legacyDraft = read('treino.session.v1', null)
 	if (legacyDraft?.key && Array.isArray(legacyDraft.checks) && Array.isArray(legacyDraft.logs)) {
-		const id = `${today()}-${legacyDraft.key}`
-		if (!await getWorkoutDraft(id)) await saveWorkoutDraft({ ...legacyDraft, id, date: today() })
+		const workout = getWorkout(legacyDraft.key, today())
+		const id = workout ? `${today()}-${workout.id}` : null
+		if (workout && !await getWorkoutDraft(id)) await saveWorkoutDraft({ ...legacyDraft, id, date: today(), workoutId: workout.id, slot: legacyDraft.key })
 		remove('treino.session.v1')
 	}
 	const legacyMeasurements = read(storageKeys.measures, [])
@@ -79,10 +145,16 @@ async function initializeWorkoutStorage() {
 		}
 		remove(storageKeys.measures)
 	}
-	history = (await getWorkoutSessions()).sort((a, b) => b.date.localeCompare(a.date))
+	const storedSessions = normalizeRecords(await getWorkoutSessions(), normalizeWorkoutRecord)
+	await Promise.all(storedSessions.records.map(saveWorkoutSession))
+	await Promise.all(storedSessions.legacyIds.map(deleteWorkoutSession))
+	history = storedSessions.records.sort((a, b) => b.date.localeCompare(a.date))
+	const storedDrafts = normalizeRecords(await getWorkoutDrafts(), normalizeWorkoutDraft)
+	await Promise.all(storedDrafts.records.map(saveWorkoutDraft))
+	await Promise.all(storedDrafts.legacyIds.map(deleteWorkoutDraft))
 	measurements = (await getWorkoutMeasurements()).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 	const todayWorkout = getSchedule()[dayIndex(new Date())]
-	session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.key, -1, true)
+	session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.workoutId, -1, true, todayWorkout.date)
 	refresh()
 }
 
@@ -93,16 +165,22 @@ function normalizeRepLog(value, exercise) {
 }
 
 function normalizeWorkoutDraft(draft) {
-	const workout = getWorkout(draft.key, draft.date)
-	if (!workout || !Array.isArray(draft.logs)) return draft
-	let changed = false
-	const logs = workout.exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => {
-		const value = draft.logs[index]?.[setIndex]
-		const normalized = normalizeRepLog(value, exercise)
-		changed ||= normalized !== value
-		return normalized
-	}))
-	return changed ? { ...draft, logs, updatedAt: Date.now() } : draft
+	const normalized = normalizeWorkoutDraftIdentity(draft)
+	const workout = getWorkoutById(normalized.workoutId, normalized.date)
+	if (!workout || !Array.isArray(normalized.logs)) return normalized
+	const sourceIndex = (exercise, index) => {
+		const mappedIndex = normalized.exerciseIds?.indexOf(exercise.id) ?? -1
+		return mappedIndex >= 0 ? mappedIndex : index
+	}
+	const checks = workout.exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => normalized.checks?.[sourceIndex(exercise, index)]?.[setIndex] === true))
+	const logs = workout.exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => normalizeRepLog(normalized.logs[sourceIndex(exercise, index)]?.[setIndex], exercise)))
+	const loads = workout.exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => normalized.loads?.[sourceIndex(exercise, index)]?.[setIndex] ?? ''))
+	const exerciseIdsForDraft = workout.exercises.map(exercise => exercise.id)
+	const changed = JSON.stringify(normalized.exerciseIds) !== JSON.stringify(exerciseIdsForDraft)
+		|| JSON.stringify(normalized.checks) !== JSON.stringify(checks)
+		|| JSON.stringify(normalized.logs) !== JSON.stringify(logs)
+		|| JSON.stringify(normalized.loads || []) !== JSON.stringify(loads)
+	return { ...normalized, exerciseIds: exerciseIdsForDraft, checks, logs, loads, updatedAt: changed ? Date.now() : normalized.updatedAt }
 }
 function mergeCloudRecords(localRecords, cloudRecords) {
 	const records = new Map(cloudRecords.map(record => [record.id, record]))
@@ -128,9 +206,13 @@ function showFirebaseError(error) {
 
 async function applyRemoteSnapshot(user, data, generation) {
 	const [localSessions, localMeasurements, localDrafts] = await Promise.all([getWorkoutSessions(), getWorkoutMeasurements(), getWorkoutDrafts()])
-	const sessions = mergeCloudRecords(localSessions, data.sessions)
+	const normalizedCloudSessions = normalizeRecords(data.sessions, normalizeWorkoutRecord)
+	const normalizedCloudDrafts = normalizeRecords(data.drafts, normalizeWorkoutDraft)
+	if (normalizedCloudSessions.legacyIds.length) await syncMigratedRecords(user, 'workouts', normalizedCloudSessions)
+	if (normalizedCloudDrafts.legacyIds.length) await syncMigratedRecords(user, 'workoutDrafts', normalizedCloudDrafts)
+	const sessions = mergeCloudRecords(localSessions.map(normalizeWorkoutRecord), normalizedCloudSessions.records)
 	const cloudMeasurements = mergeCloudRecords(localMeasurements, data.measurements)
-	const drafts = mergeCloudRecords(localDrafts.map(normalizeWorkoutDraft), data.drafts.map(normalizeWorkoutDraft))
+	const drafts = mergeCloudRecords(localDrafts.map(normalizeWorkoutDraft), normalizedCloudDrafts.records)
 	await Promise.all([
 		...sessions.map(record => saveWorkoutSession(record)),
 		...cloudMeasurements.map(record => saveWorkoutMeasurement(record)),
@@ -143,6 +225,11 @@ async function applyRemoteSnapshot(user, data, generation) {
 	measurements = cloudMeasurements.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 	refresh()
 	setSyncStatus('Sincronizado com Google')
+}
+
+async function syncMigratedRecords(user, collection, normalized) {
+	await Promise.all(normalized.records.map(record => saveUserRecord(user, collection, record)))
+	await Promise.all(normalized.legacyIds.map(id => deleteUserRecord(user, collection, id)))
 }
 
 async function handleFirebaseAuth(user) {
@@ -163,11 +250,16 @@ async function handleFirebaseAuth(user) {
 		const localDrafts = storedDrafts.map(normalizeWorkoutDraft)
 		const synced = await syncUserData(user, ownsLocalData ? localSessions : [], ownsLocalData ? localMeasurements : [], ownsLocalData ? localDrafts : [])
 		if (generation !== authGeneration) return
+		const normalizedSessions = normalizeRecords(synced.sessions, normalizeWorkoutRecord)
+		const normalizedDrafts = normalizeRecords(synced.drafts, normalizeWorkoutDraft)
+		if (normalizedSessions.legacyIds.length) await syncMigratedRecords(user, 'workouts', normalizedSessions)
+		if (normalizedDrafts.legacyIds.length) await syncMigratedRecords(user, 'workoutDrafts', normalizedDrafts)
+		if (generation !== authGeneration) return
 		if (!ownsLocalData) await Promise.all([clearWorkoutSessions(), clearWorkoutMeasurements(), clearWorkoutDrafts()])
 		const latestLocalDrafts = ownsLocalData ? await getWorkoutDrafts() : []
-		const cleanDrafts = mergeCloudRecords(latestLocalDrafts.map(normalizeWorkoutDraft), synced.drafts.map(normalizeWorkoutDraft))
+		const cleanDrafts = mergeCloudRecords(latestLocalDrafts.map(normalizeWorkoutDraft), normalizedDrafts.records)
 		await Promise.all([
-			...synced.sessions.map(record => saveWorkoutSession(record)),
+			...normalizedSessions.records.map(record => saveWorkoutSession(record)),
 			...synced.measurements.map(record => saveWorkoutMeasurement(record)),
 			...cleanDrafts.map(record => saveWorkoutDraft(record)),
 			...cleanDrafts.map(record => saveUserRecord(user, 'workoutDrafts', record))
@@ -175,9 +267,9 @@ async function handleFirebaseAuth(user) {
 		writeText('treino.firebase.uid.v1', user.uid)
 		if (!el('#session-dialog').open) {
 			const todayWorkout = getSchedule()[dayIndex(new Date())]
-			session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.key, -1, true)
+			session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.workoutId, -1, true, todayWorkout.date)
 		}
-		history = synced.sessions.sort((a, b) => b.date.localeCompare(a.date))
+		history = normalizedSessions.records.sort((a, b) => b.date.localeCompare(a.date))
 		measurements = synced.measurements.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 		refresh()
 		setSyncStatus('Sincronizado com Google')
@@ -198,7 +290,7 @@ function syncSavedRecord(collection, record) {
 function saveSessionDraft() {
 	const ownerUid = firebaseUser?.uid
 	session.logs = session.logs.map((values, index) => values.map(value => normalizeRepLog(value, session.exercises[index])))
-	const draft = { id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, loads: session.loads, started: session.started, updatedAt: Date.now() }
+	const draft = { id: `${session.date}-${session.workoutId}`, date: session.date, workoutId: session.workoutId, slot: session.slot, exerciseIds: session.exercises.map(exercise => exercise.id), checks: session.checks, logs: session.logs, loads: session.loads, started: session.started, updatedAt: Date.now() }
 	void saveWorkoutDraft(draft).then(() => {
 		if (!ownerUid) return
 		setSyncStatus('Sincronizando rascunho…')
@@ -228,8 +320,8 @@ function demoSVG(type) {
 
 function demo(exercise) {
 	const type = exercise.type
-	const guide = videoGuides[exercise.name]
-	const video = guide ? `<button class="demo-video-trigger" type="button" data-video-id="${escapeHTML(guide)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">${shortVideoIds.has(guide) ? 'Assistir Short' : 'Assistir demonstração'}</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
+	const guide = videoGuides[exercise.id]
+	const video = guide ? `<button class="demo-video-trigger" type="button" data-exercise-id="${escapeHTML(exercise.id)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">${shortVideoIds.has(guide) ? 'Assistir Short' : 'Assistir demonstração'}</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
 	return `<div class="demo ${escapeHTML(type)}${guide ? ' has-video' : ''}">${video || demoSVG(type)}</div>`
 }
 
@@ -237,8 +329,9 @@ function renderDate() {
 	const d = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 	el('#today-date').textContent = d.toLocaleUpperCase('pt-BR')
 	el('#rest-summary').textContent = weekdayNames[restDayFor(new Date())]
-	const todayWorkout = getSchedule()[dayIndex(new Date())]
-	const workout = getWorkout(todayWorkout.key, todayWorkout.date)
+	const selectedWorkout = getSchedule()[selectedDay]
+	const workout = getWorkout(selectedWorkout.key, selectedWorkout.date)
+	el('#hero-tag').textContent = selectedWorkout.date === today() ? 'SEU TREINO DE HOJE' : `TREINO SELECIONADO · ${dateLabel(selectedWorkout.date, { weekday: 'long', day: 'numeric', month: 'long' }).toLocaleUpperCase('pt-BR')}`
 	el('#hero-title').textContent = workout ? `${workout.name} · ${workout.focus}.` : 'Dia de recuperar.'
 	el('#hero-summary').textContent = workout ? `${workout.exercises.length} exercícios · ${workout.duration} · respeite seu ritmo.` : 'Descanse. A recuperação também faz parte do treino.'
 	el('#start-workout').innerHTML = workout ? 'Começar treino <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>' : 'Ver meu plano <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>'
@@ -248,20 +341,20 @@ function renderTabs() {
 	const root = el('#day-tabs')
 	const schedule = getSchedule()
 	root.innerHTML = schedule.map((item, index) => {
-		const done = item.key !== 'R' && history.some(entry => entry.date === item.date && entry.key === item.key)
+		const done = item.key !== 'R' && history.some(entry => entry.date === item.date && entry.workoutId === item.workoutId)
 		const marker = item.key === 'R' ? 'off' : item.key
 		return `<button class="day-tab ${index === selectedDay ? 'active' : ''} ${done ? 'complete' : ''}" role="tab" aria-selected="${index === selectedDay}" data-day="${index}"><b>${item.day}</b><small>${done ? '<span class="material-symbols-outlined" aria-label="Concluído">check</span>' : marker}</small></button>`
 	}).join('')
-	root.querySelectorAll('.day-tab').forEach(button => button.addEventListener('click', () => { selectedDay = Number(button.dataset.day); renderTabs(); renderWorkout() }))
+	root.querySelectorAll('.day-tab').forEach(button => button.addEventListener('click', () => { selectedDay = Number(button.dataset.day); renderDate(); renderTabs(); renderWorkout() }))
 }
 
 function isExerciseComplete(item, exercise, index) {
-	if (session?.key === item.key) {
+	if (session?.workoutId === item.workoutId && session.date === item.date) {
 		const activeChecks = session.checks[index]
 		return activeChecks?.length === exercise.sets && activeChecks.every(Boolean)
 	}
-	const savedExercises = history.find(entry => entry.date === item.date && entry.key === item.key)?.exercises || []
-	return savedExercises.some(saved => saved.name === exercise.name && saved.completed >= exercise.sets)
+	const savedExercises = history.find(entry => entry.date === item.date && entry.workoutId === item.workoutId)?.exercises || []
+	return savedExercises.some(saved => saved.id === exercise.id && saved.completed >= exercise.sets)
 }
 
 function updateExerciseCompletion(item = getSchedule()[selectedDay]) {
@@ -292,16 +385,16 @@ function renderWorkout() {
 	const morningWalk = item.key === 'R'
 		? '<div class="progression"><strong>Manhã · descanso</strong><p>Domingo é dia de descanso. Se quiser, faça apenas mobilidade leve e confortável.</p></div>'
 		: '<div class="progression"><strong>Manhã · caminhada leve · 15–20 min</strong><p>Mantenha um ritmo confortável, sem transformar a caminhada em outra sessão intensa. <a href="https://www.youtube.com/watch?v=yFLk7mscFs4" target="_blank" rel="noopener noreferrer">Abrir demonstração de caminhada indoor sem saltos</a></p></div>'
-	const bandWarmup = ['A', 'B'].includes(item.key) ? '<div class="progression"><strong>Aquecimento de ombros com elástico</strong><p>Antes da força, faça 1 série leve de pull-apart com 12–15 repetições, sem chegar à fadiga. <button class="text-button" type="button" data-video-id="smSSXITNpCI" data-video-title="Pull-apart com elástico (aquecimento)">Ver demonstração</button></p></div>' : ''
+	const bandWarmup = ['A', 'B'].includes(item.key) ? `<div class="progression"><strong>Aquecimento de ombros com elástico</strong><p>Antes da força, faça 1 série leve de pull-apart com 12–15 repetições, sem chegar à fadiga. <button class="text-button" type="button" data-exercise-id="${exerciseIds.pullApart}" data-video-title="Pull-apart com elástico (aquecimento)">Ver demonstração</button></p></div>` : ''
 	if (!workout) {
 		root.innerHTML = `<div class="workout-meta"><strong>Folga · ${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })}</strong><span>Recuperação</span></div>${morningWalk}<div class="progression"><strong>Recuperar também é progredir.</strong><p>Durma 7–9 horas quando possível. Se a recuperação piorar ou houver fadiga persistente, troque uma sessão de força por descanso.</p></div>`
 		updateWorkoutFooter(item)
 		return
 	}
 	const exercises = workout.exercises
-	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.key}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div>${renderWorkoutTipsCarousel()}`
+	root.innerHTML = `${morningWalk}<div class="workout-meta"><strong>À noite · ${escapeHTML(workout.name)} · ${escapeHTML(workout.focus)}</strong><span>${escapeHTML(workout.duration)} · pausa ${escapeHTML(workout.rest)}</span></div>${bandWarmup}<div class="exercise-list">${exercises.map((exercise, index) => `<article class="exercise">${demo(exercise)}<div class="exercise-copy"><h3>${escapeHTML(exercise.name)}${isExerciseComplete(item, exercise, index) ? '<span class="exercise-complete-icon material-symbols-outlined" role="img" aria-label="Séries concluídas">check_circle</span>' : ''}</h3><p>${escapeHTML(exercise.cue)}</p></div><div class="exercise-info${isExerciseComplete(item, exercise, index) ? ' complete' : ''}"><b>${exercise.sets} séries</b>${escapeHTML(exercise.reps)}<button class="exercise-action${isExerciseComplete(item, exercise, index) ? ' complete' : ''}" data-open="${item.workoutId}" data-date="${item.date}" data-exercise="${index}">${isExerciseComplete(item, exercise, index) ? 'Concluído <span class="material-symbols-outlined" aria-hidden="true">check</span>' : 'Registrar'}</button></div></article>`).join('')}</div>${renderWorkoutTipsCarousel()}`
 	setupWorkoutTipsCarousel(root)
-	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise))))
+	root.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => openSession(button.dataset.open, Number(button.dataset.exercise), button.dataset.date)))
 	updateExerciseCompletion(item)
 	updateWorkoutFooter(item)
 }
@@ -313,8 +406,8 @@ function updateWorkoutFooter(item = getSchedule()[selectedDay]) {
 	const workout = getWorkout(item.key, item.date)
 	footer.hidden = !workout
 	if (!workout) return
-	const active = session?.key === item.key
-	const saved = history.find(entry => entry.date === item.date && entry.key === item.key)
+	const active = session?.workoutId === item.workoutId && session.date === item.date
+	const saved = history.find(entry => entry.date === item.date && entry.workoutId === item.workoutId)
 	const total = active ? session.checks.flat().length : workout.exercises.reduce((sum, exercise) => sum + exercise.sets, 0)
 	const done = active ? session.checks.flat().filter(Boolean).length : Number(saved?.sets) || 0
 	progress.textContent = active || saved ? `${done} de ${total} séries feitas` : `0 de ${total} séries feitas`
@@ -446,36 +539,38 @@ async function enableRestReminders() {
 	renderRestPlanner()
 }
 
-async function createSessionState(key, focusIndex = -1, draftOnly = false) {
-	const workout = getWorkout(key, today())
+async function createSessionState(workoutId, focusIndex = -1, draftOnly = false, date = today()) {
+	const workout = getWorkoutById(workoutId, date)
 	if (!workout) return null
+	const slot = getWorkoutSlot(workoutId)
 	const exercises = workout.exercises
-	const draft = await getWorkoutDraft(`${today()}-${key}`)
-	const canResume = draft?.key === key && Array.isArray(draft.checks) && Array.isArray(draft.logs)
+	const draft = await getWorkoutDraft(`${date}-${workoutId}`)
+	const canResume = draft?.workoutId === workoutId && Array.isArray(draft.checks) && Array.isArray(draft.logs)
 	if (draftOnly && !canResume) return null
-	const previous = history.find(entry => entry.key === key)
+	const saved = history.find(entry => entry.date === date && entry.workoutId === workoutId)
+	const previous = history.find(entry => entry.workoutId === workoutId && entry.date <= date)
 	return {
-		key, workout, exercises,
+		workoutId, slot, date, workout, exercises,
 		compact: focusIndex >= 0,
 		visibleExerciseIndices: focusIndex >= 0 ? [focusIndex] : exercises.map((_, index) => index),
 		checks: exercises.map((exercise, index) => {
-			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
+			const savedExercise = saved?.exercises?.find(item => item.id === exercise.id)
 			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.checks[index]?.[setIndex] === true : setIndex < (Number(savedExercise?.completed) || 0))
 		}),
 		logs: exercises.map((exercise, index) => {
-			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
+			const savedExercise = previous?.exercises?.find(item => item.id === exercise.id)
 			return Array.from({ length: exercise.sets }, (_, setIndex) => normalizeRepLog(canResume ? draft.logs[index]?.[setIndex] ?? savedExercise?.logs?.[setIndex] : savedExercise?.logs?.[setIndex], exercise))
 		}),
 		loads: exercises.map((exercise, index) => {
-			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
+			const savedExercise = previous?.exercises?.find(item => item.id === exercise.id)
 			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.loads?.[index]?.[setIndex] ?? savedExercise?.loads?.[setIndex] ?? '' : savedExercise?.loads?.[setIndex] ?? '')
 		}),
 		started: canResume && Number.isFinite(draft.started) ? draft.started : Date.now()
 	}
 }
 
-async function openSession(key, focusIndex = -1) {
-	session = await createSessionState(key, focusIndex)
+async function openSession(workoutId, focusIndex = -1, date = getSchedule()[selectedDay].date) {
+	session = await createSessionState(workoutId, focusIndex, false, date)
 	if (!session) return
 	el('#session-title').textContent = `${session.workout.name} · ${session.workout.focus}`
 	const dialog = el('#session-dialog')
@@ -486,7 +581,6 @@ async function openSession(key, focusIndex = -1) {
 	renderSession()
 	el('#session-dialog').showModal()
 }
-
 function renderSession() {
 	const root = el('#session-body')
 	const scrollTop = root.scrollTop
@@ -518,27 +612,51 @@ function renderSession() {
 async function finishWorkout() {
 	const doneSets = session.checks.flat().filter(Boolean).length
 	if (!doneSets) return
-	const date = today()
-	const previous = history.find(item => item.date === date && item.key === session.key)
-	const completed = session.exercises.map((exercise, index) => ({ name: exercise.name, sets: exercise.sets, completed: session.checks[index].filter(Boolean).length, logs: session.logs[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null), loads: session.loads[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null) }))
-	const entry = { id: `${date}-${session.key}`, date, key: session.key, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((Date.now() - session.started) / 60000), exercises: completed, updatedAt: Date.now() }
+	const updatedAt = Date.now()
+	const date = session.date
+	const previous = history.find(item => item.date === date && item.workoutId === session.workoutId)
+	const completed = session.exercises.map((exercise, index) => ({ id: exercise.id, name: exercise.name, sets: exercise.sets, completed: session.checks[index].filter(Boolean).length, logs: session.logs[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null), loads: session.loads[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null) }))
+	const entry = { id: `${date}-${session.workoutId}`, date, workoutId: session.workoutId, slot: session.slot, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((updatedAt - session.started) / 60000), exercises: completed, updatedAt }
 	if (previous) history = history.map(item => item.id === previous.id ? entry : item)
 	else history.unshift(entry)
 	await saveWorkoutSession(entry)
 	syncSavedRecord('workouts', entry)
 	clearTimeout(draftSyncTimer)
-	await deleteWorkoutDraft(`${date}-${session.key}`)
-	deleteSyncedRecord('workoutDrafts', `${date}-${session.key}`)
+	await deleteWorkoutDraft(`${session.date}-${session.workoutId}`)
+	deleteSyncedRecord('workoutDrafts', `${date}-${session.workoutId}`)
 	el('#session-dialog').close()
 	session = null
-	selectedDay = (new Date().getDay() + 6) % 7
+	selectedDay = dayIndex(new Date(`${date}T12:00:00`))
 	refresh()
+}
+
+function renderPlanExerciseEditor(exercise) {
+	return `<div class="plan-exercise-row" data-exercise-id="${escapeHTML(exercise.id)}"><label>Exercício<input data-exercise-name maxlength="120" value="${escapeHTML(exercise.name)}"></label><label>Séries<input data-exercise-sets type="number" min="1" max="8" step="1" value="${exercise.sets}"></label><label>Repetições<input data-exercise-reps maxlength="80" value="${escapeHTML(exercise.reps)}"></label><button class="plan-exercise-remove material-symbols-outlined" type="button" data-remove-exercise aria-label="Remover exercício">delete</button></div>`
 }
 
 function editPlan() {
 	const root = el('#edit-fields')
 	const editingPlan = getPlanForDate(today(), plan, temporaryBandPlan)
-	root.innerHTML = ['A', 'B', 'C'].map(key => `<div class="edit-day"><label for="plan-${key}">${escapeHTML(editingPlan[key].name)} · ${escapeHTML(editingPlan[key].focus)}</label><textarea id="plan-${key}" data-plan="${key}">${editingPlan[key].exercises.map(exercise => `${escapeHTML(exercise.name)} | ${exercise.sets} | ${escapeHTML(exercise.reps)}`).join('\n')}</textarea></div>`).join('')
+	root.innerHTML = ['A', 'B', 'C'].map(key => `<section class="edit-day" data-plan="${key}"><h3>${escapeHTML(editingPlan[key].name)} · ${escapeHTML(editingPlan[key].focus)}</h3><div class="plan-exercise-list">${editingPlan[key].exercises.map(renderPlanExerciseEditor).join('')}</div><button class="plan-exercise-add" type="button" data-add-exercise>Adicionar exercício</button></section>`).join('')
+	root.onclick = event => {
+		const removeButton = event.target.closest('[data-remove-exercise]')
+		if (removeButton) {
+			const row = removeButton.closest('.plan-exercise-row')
+			row.classList.add('is-removing')
+			setTimeout(() => row.remove(), 250)
+			return
+		}
+		const addButton = event.target.closest('[data-add-exercise]')
+		if (!addButton) return
+		const list = addButton.closest('.edit-day').querySelector('.plan-exercise-list')
+		const row = document.createElement('div')
+		row.innerHTML = renderPlanExerciseEditor({ id: createUuid(), name: '', sets: 3, reps: '8–12 repetições' })
+		const addedRow = row.firstElementChild
+		addedRow.classList.add('is-entering')
+		list.append(addedRow)
+		requestAnimationFrame(() => addedRow.classList.remove('is-entering'))
+		addedRow.querySelector('[data-exercise-name]').focus()
+	}
 	el('#edit-dialog').showModal()
 }
 
@@ -547,21 +665,23 @@ function savePlan() {
 	const sourcePlan = getPlanForDate(today(), plan, temporaryBandPlan)
 	const next = structuredClone(sourcePlan)
 	for (const key of ['A', 'B', 'C']) {
-		const lines = el(`#plan-${key}`).value.split('\n').map(line => line.trim()).filter(Boolean)
-		if (!lines.length) { alert(`Mantenha ao menos um exercício no Treino ${key}.`); return }
-		if (lines.length > 30) { alert(`Use no máximo 30 exercícios no Treino ${key}.`); return }
-		const parsed = lines.map(line => {
-			const [name, setsText = '3', reps = '8–12 repetições'] = line.split('|').map(part => part.trim())
-			if (!name || name.length > 120 || reps.length > 80) return null
-			const original = sourcePlan[key].exercises.find(exercise => exercise.name.toLowerCase() === name.toLowerCase())
-			return { ...original, name, sets: Math.max(1, Math.min(8, Number.parseInt(setsText, 10) || 3)), reps, cue: original?.cue || 'Faça o movimento com controle e amplitude confortável.', type: original?.type || (/barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push') }
+		const rows = Array.from(el(`#edit-fields [data-plan="${key}"]`).querySelectorAll('.plan-exercise-row:not(.is-removing)'))
+		if (!rows.length) { alert(`Mantenha ao menos um exercício no Treino ${key}.`); return }
+		if (rows.length > 30) { alert(`Use no máximo 30 exercícios no Treino ${key}.`); return }
+		const parsed = rows.map(row => {
+			const name = row.querySelector('[data-exercise-name]').value.trim()
+			const reps = row.querySelector('[data-exercise-reps]').value.trim()
+			const sets = Number.parseInt(row.querySelector('[data-exercise-sets]').value, 10)
+			if (!name || name.length > 120 || !reps || reps.length > 80 || !Number.isInteger(sets) || sets < 1 || sets > 8) return null
+			const original = sourcePlan[key].exercises.find(exercise => exercise.id === row.dataset.exerciseId)
+			return { ...original, id: row.dataset.exerciseId || createUuid(), name, sets, reps, cue: original?.cue || 'Faça o movimento com controle e amplitude confortável.', type: original?.type || (/barra|chin|pull|suspens/i.test(name) ? 'pull' : /pike/i.test(name) ? 'pike' : /prancha/i.test(name) ? 'plank' : /elástico|band|face pull|elevação lateral/i.test(name) ? 'band' : 'push') }
 		})
 		if (parsed.some(exercise => !exercise)) { alert(`Confira nome e repetições dos exercícios do Treino ${key}.`); return }
 		next[key].exercises = parsed
 	}
 	if (editingTemporaryPlan) {
 		temporaryBandPlan = next
-		writeJSON('treino.plan.pre-dumbbell.v1', temporaryBandPlan)
+		writeJSON(temporaryPlanStorageKey, temporaryBandPlan)
 	} else {
 		plan = next
 		writeJSON(storageKeys.plan, plan)
@@ -575,7 +695,7 @@ function resetPlan() {
 	plan = structuredClone(basePlan)
 	temporaryBandPlan = structuredClone(preDumbbellPlan)
 	remove(storageKeys.plan)
-	remove('treino.plan.pre-dumbbell.v1')
+	remove(temporaryPlanStorageKey)
 	el('#edit-dialog').close()
 	refresh()
 }
@@ -607,7 +727,7 @@ function renderMeasurementHistory() {
 
 function openHistory() {
 	const root = el('#history-list')
-	const rows = history.map(item => `<div class="history-item"><div><strong>${escapeHTML(item.name)} · ${escapeHTML(item.focus)}</strong><span>${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${item.sets} séries · ${item.duration} min</span></div><span>${escapeHTML(item.key)}</span></div>`).join('')
+	const rows = history.map(item => `<div class="history-item"><div><strong>${escapeHTML(item.name)} · ${escapeHTML(item.focus)}</strong><span>${dateLabel(item.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${item.sets} séries · ${item.duration} min</span></div><span>${escapeHTML(item.slot || item.key || '')}</span></div>`).join('')
 	const measureInputs = measurementFields.map(field => `<label>${field.inputLabel}<input data-measure="${field.key}" type="number" step="${field.step}" placeholder="—"></label>`).join('')
 	root.innerHTML = `<section class="progression measurements-panel"><div class="measurement-panel-heading"><span class="material-symbols-outlined" aria-hidden="true">straighten</span><div><strong>Medidas corporais</strong><small>A cada 15 dias</small></div></div><p>Registre antes do treino, sempre nas mesmas condições. Use medidas e fotos como contexto; seu desempenho e bem-estar também contam.</p><div class="measurement-row">${measureInputs}</div><button class="measure-save" id="save-measure">Salvar medidas</button><h3 class="measurement-history-heading"><span class="material-symbols-outlined" aria-hidden="true">history</span>Histórico de medidas</h3><div class="measurement-history">${renderMeasurementHistory()}</div></section>${history.length ? rows : '<div class="history-empty">Seus treinos concluídos aparecerão aqui.</div>'}`
 	el('#history-dialog').showModal()
@@ -618,7 +738,7 @@ function openHistory() {
 		const record = { id: `${date}-${Date.now()}`, date, ...data, updatedAt: Date.now() }
 		try {
 			await saveWorkoutMeasurement(record)
-		syncSavedRecord('measurements', record)
+			syncSavedRecord('measurements', record)
 			measurements.push(record)
 		} catch {
 			alert('Não foi possível salvar as medidas neste aparelho.')
@@ -631,9 +751,9 @@ function openHistory() {
 function refresh() { renderDate(); renderTabs(); renderWorkout(); renderStats() }
 
 el('#start-workout').addEventListener('click', () => {
-	const key = getSchedule()[dayIndex(new Date())].key
-	if (key === 'R') { selectedDay = dayIndex(new Date()); renderTabs(); renderWorkout(); el('#plano').scrollIntoView({ behavior: 'smooth' }); return }
-	openSession(key)
+	const item = getSchedule()[selectedDay]
+	if (item.key === 'R') { renderTabs(); renderWorkout(); el('#plano').scrollIntoView({ behavior: 'smooth' }); return }
+	openSession(item.workoutId, -1, item.date)
 })
 el('#edit-plan').addEventListener('click', editPlan)
 el('#save-plan').addEventListener('click', savePlan)
@@ -655,11 +775,13 @@ window.addEventListener('message', event => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeeklyRestReminder() })
 window.addEventListener('pageshow', checkWeeklyRestReminder)
 document.addEventListener('click', event => {
-	const button = event.target.closest('[data-video-id]')
+	const button = event.target.closest('[data-exercise-id]')
 	if (!button) return
 	const dialog = el('#video-dialog')
 	const video = el('#video-player')
-	const videoId = encodeURIComponent(button.dataset.videoId)
+	const guide = videoGuides[button.dataset.exerciseId]
+	if (!guide) return
+	const videoId = encodeURIComponent(guide)
 	const title = button.dataset.videoTitle
 	el('#video-title').textContent = title
 	video.title = `Demonstração de ${title} no YouTube`
@@ -683,7 +805,7 @@ document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('cl
 }))
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstall = event; el('#install-button').hidden = false })
 el('#install-button').addEventListener('click', async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; el('#install-button').hidden = true })
-const isLocalhost = ['localhost', '::1'].includes(location.hostname) || location.hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(location.hostname) || /^192\.168(?:\.\d{1,3}){2}$/.test(location.hostname)
+const isLocalhost = isLocalHost(location.hostname)
 if ('serviceWorker' in navigator && isLocalhost) {
 	window.addEventListener('load', async () => {
 		const registrations = await navigator.serviceWorker.getRegistrations()

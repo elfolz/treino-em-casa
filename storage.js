@@ -1,4 +1,5 @@
-import { basePlan } from './workout-config.js'
+import { basePlan, exerciseIds, preDumbbellPlan, workoutIds } from './workout-config.js'
+import { createUuid } from './environment-utils.js'
 
 export const storageKeys = { plan: 'treino.plan.v5', legacyPlan: 'treino.plan.v4', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
@@ -45,35 +46,49 @@ export const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite
 export const clearWorkoutDrafts = () => workoutStoreRequest('drafts', 'readwrite', store => store.clear())
 export const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
 export const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
+export const deleteWorkoutSession = id => workoutStoreRequest('sessions', 'readwrite', store => store.delete(id))
 export const clearWorkoutSessions = () => workoutStoreRequest('sessions', 'readwrite', store => store.clear())
 export const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
 export const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
 export const clearWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readwrite', store => store.clear())
-export function loadPlan() {
-	const currentSaved = read(storageKeys.plan, null)
-	const saved = currentSaved ?? read(storageKeys.legacyPlan, null) ?? read('treino.plan.v3', null) ?? read('treino.plan.v2', null)
-	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(basePlan)
+export function normalizePlan(saved, defaults = basePlan, appendMissing = false) {
+	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(defaults)
 	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
-	const next = structuredClone(basePlan)
+	const next = structuredClone(defaults)
 	for (const key of ['A', 'B', 'C']) {
 		const exercises = saved[key]?.exercises
-		if (!Array.isArray(exercises) || !exercises.length || exercises.length > 30) return structuredClone(basePlan)
+		if (!Array.isArray(exercises) || !exercises.length || exercises.length > 30) return structuredClone(defaults)
 		if (exercises.some(exercise => !exercise || typeof exercise !== 'object' || Array.isArray(exercise)
 			|| typeof exercise.name !== 'string' || !exercise.name.trim() || exercise.name.length > 120
 			|| !Number.isInteger(exercise.sets) || exercise.sets < 1 || exercise.sets > 8
 			|| typeof exercise.reps !== 'string' || exercise.reps.length > 80
 			|| typeof exercise.cue !== 'string' || exercise.cue.length > 500
-			|| !allowedTypes.has(exercise.type))) return structuredClone(basePlan)
-		next[key].exercises = exercises.map(exercise => ({
-			name: exercise.name.trim(), sets: exercise.sets, reps: exercise.reps,
-			cue: exercise.name.trim() === basePlan.B.exercises[0].name ? basePlan.B.exercises[0].cue : exercise.cue, type: exercise.type
-		}))
-		if (!currentSaved) {
-			for (const exercise of basePlan[key].exercises) {
-				if (!next[key].exercises.some(savedExercise => savedExercise.name.toLowerCase() === exercise.name.toLowerCase())) next[key].exercises.push(structuredClone(exercise))
+			|| !allowedTypes.has(exercise.type))) return structuredClone(defaults)
+		next[key].id = defaults[key].id || workoutIds[key]
+		next[key].exercises = exercises.map(exercise => {
+			const canonicalName = !exercise.id && exercise.name === 'Pelvic tilt (inclinação pélvica posterior)' ? 'Inclinação pélvica posterior' : exercise.name.trim()
+			const candidates = [...defaults[key].exercises, ...basePlan[key].exercises, ...preDumbbellPlan[key].exercises]
+			const knownExercise = exercise.id ? candidates.find(item => item.id === exercise.id) : candidates.find(item => item.name === canonicalName)
+			return {
+				id: knownExercise?.id || exercise.id || createUuid(),
+				name: canonicalName, sets: exercise.sets, reps: exercise.reps,
+				cue: knownExercise?.id === exerciseIds.barraSupinada ? knownExercise.cue : exercise.cue,
+				type: exercise.type
+			}
+		})
+		if (appendMissing) {
+			for (const exercise of defaults[key].exercises) {
+				if (!next[key].exercises.some(savedExercise => savedExercise.id === exercise.id)) next[key].exercises.push(structuredClone(exercise))
 			}
 		}
 	}
-	if (!currentSaved) writeJSON(storageKeys.plan, next)
 	return next
-}
+}
+export function loadPlan() {
+	const currentSaved = read(storageKeys.plan, null)
+	const saved = currentSaved ?? read(storageKeys.legacyPlan, null) ?? read('treino.plan.v3', null) ?? read('treino.plan.v2', null)
+	if (!saved) return structuredClone(basePlan)
+	const next = normalizePlan(saved, basePlan, !currentSaved)
+	if (!currentSaved || JSON.stringify(currentSaved) !== JSON.stringify(next)) writeJSON(storageKeys.plan, next)
+	return next
+}

@@ -1,4 +1,5 @@
 import { firebaseConfig } from './firebase-config.js'
+import { isLocalHost } from './environment-utils.js'
 
 const sdkVersion = '13.5.1'
 let servicesPromise
@@ -39,8 +40,7 @@ function queueWrite(path, write) {
 }
 function getUserDataPath(uid) {
 	const hostname = globalThis.location?.hostname || ''
-	const isLocalhost = hostname === 'localhost' || hostname === '::1' || /^127(?:\.\d{1,3}){3}$/.test(hostname) || /^192\.168(?:\.\d{1,3}){2}$/.test(hostname) || hostname.endsWith('.localhost')
-	return isLocalhost ? `users/${uid}/environments/localhost` : `users/${uid}`
+	return isLocalHost(hostname) ? `users/${uid}/environments/localhost` : `users/${uid}`
 }
 const recordsFrom = value => value && typeof value === 'object' ? Object.values(value).filter(record => record && typeof record === 'object' && typeof record.id === 'string') : []
 
