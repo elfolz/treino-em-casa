@@ -39,12 +39,16 @@ async function workoutStoreRequest(storeName, mode, action) {
 	})
 }
 export const getWorkoutDraft = id => workoutStoreRequest('drafts', 'readonly', store => store.get(id))
+export const getWorkoutDrafts = () => workoutStoreRequest('drafts', 'readonly', store => store.getAll())
 export const saveWorkoutDraft = draft => workoutStoreRequest('drafts', 'readwrite', store => store.put(draft))
 export const deleteWorkoutDraft = id => workoutStoreRequest('drafts', 'readwrite', store => store.delete(id))
+export const clearWorkoutDrafts = () => workoutStoreRequest('drafts', 'readwrite', store => store.clear())
 export const getWorkoutSessions = () => workoutStoreRequest('sessions', 'readonly', store => store.getAll())
 export const saveWorkoutSession = record => workoutStoreRequest('sessions', 'readwrite', store => store.put(record))
+export const clearWorkoutSessions = () => workoutStoreRequest('sessions', 'readwrite', store => store.clear())
 export const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
 export const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
+export const clearWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readwrite', store => store.clear())
 export function loadPlan() {
 	const currentSaved = read(storageKeys.plan, null)
 	const saved = currentSaved ?? read(storageKeys.legacyPlan, null) ?? read('treino.plan.v3', null) ?? read('treino.plan.v2', null)

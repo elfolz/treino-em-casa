@@ -1,9 +1,10 @@
 import { basePlan, getPlanForDate, preDumbbellPlan, equipmentTransitionDate, videoGuides, shortVideoIds } from './workout-config.js'
 import {
 	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
-	getWorkoutDraft, saveWorkoutDraft, deleteWorkoutDraft, getWorkoutSessions,
-	saveWorkoutSession, getWorkoutMeasurements, saveWorkoutMeasurement
+	getWorkoutDraft, getWorkoutDrafts, saveWorkoutDraft, deleteWorkoutDraft, clearWorkoutDrafts, getWorkoutSessions,
+	saveWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements
 } from './storage.js'
+import { signInWithGoogle, signOutFromFirebase, watchAuthState, syncUserData, watchUserData, saveUserRecord, deleteUserRecord } from './firebase-sync.js'
 import { escapeHTML, localDate, today, dateLabel, weekStart, weekKey, dayIndex } from './date-utils.js'
 import { renderWorkoutTipsCarousel, setupWorkoutTipsCarousel, stopWorkoutTipsCarousel } from './workout-tips.js'
 
@@ -27,6 +28,10 @@ restSettings.weekly ||= {}
 restSettings.overrides ||= {}
 let selectedDay = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
 let session = null
+let firebaseUser = null
+let unsubscribeFirebaseData = null
+let authGeneration = 0
+let draftSyncTimer = null
 let deferredInstall = null
 let restDraft = null
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -81,6 +86,133 @@ async function initializeWorkoutStorage() {
 	refresh()
 }
 
+function normalizeRepLog(value, exercise) {
+	const canonical = text => String(text).trim().toLocaleLowerCase().replace(/[–—−]/g, '-').replace(/\s+/g, ' ')
+	if (value == null || canonical(value) === canonical(exercise.reps)) return ''
+	return value
+}
+
+function normalizeWorkoutDraft(draft) {
+	const workout = getWorkout(draft.key, draft.date)
+	if (!workout || !Array.isArray(draft.logs)) return draft
+	let changed = false
+	const logs = workout.exercises.map((exercise, index) => Array.from({ length: exercise.sets }, (_, setIndex) => {
+		const value = draft.logs[index]?.[setIndex]
+		const normalized = normalizeRepLog(value, exercise)
+		changed ||= normalized !== value
+		return normalized
+	}))
+	return changed ? { ...draft, logs, updatedAt: Date.now() } : draft
+}
+function mergeCloudRecords(localRecords, cloudRecords) {
+	const records = new Map(cloudRecords.map(record => [record.id, record]))
+	for (const record of localRecords) {
+		const current = records.get(record.id)
+		if (!current || Number(record.updatedAt) >= Number(current.updatedAt)) records.set(record.id, { ...record, updatedAt: Number(record.updatedAt) || Date.now() })
+	}
+	return [...records.values()]
+}
+
+function setSyncStatus(message) {
+	el('#sync-status').textContent = message
+}
+
+function showFirebaseError(error) {
+	console.error('Firebase sync error', error)
+	if (error?.code === 'auth/unauthorized-domain') setSyncStatus('Autorize este domínio no Firebase Auth')
+	else if (error?.code === 'auth/popup-closed-by-user') setSyncStatus('Login cancelado')
+	else if (error?.code === 'auth/popup-blocked') setSyncStatus('Permita a janela de login Google')
+	else if (error?.code === 'PERMISSION_DENIED' || error?.code === 'database/permission-denied') setSyncStatus('Verifique as regras do Realtime Database')
+	else setSyncStatus('Firebase indisponível; dados locais preservados')
+}
+
+async function applyRemoteSnapshot(user, data, generation) {
+	const [localSessions, localMeasurements, localDrafts] = await Promise.all([getWorkoutSessions(), getWorkoutMeasurements(), getWorkoutDrafts()])
+	const sessions = mergeCloudRecords(localSessions, data.sessions)
+	const cloudMeasurements = mergeCloudRecords(localMeasurements, data.measurements)
+	const drafts = mergeCloudRecords(localDrafts.map(normalizeWorkoutDraft), data.drafts.map(normalizeWorkoutDraft))
+	await Promise.all([
+		...sessions.map(record => saveWorkoutSession(record)),
+		...cloudMeasurements.map(record => saveWorkoutMeasurement(record)),
+		...drafts.map(record => saveWorkoutDraft(record))
+	])
+	if (generation !== authGeneration || firebaseUser?.uid !== user.uid) return
+	const remoteDrafts = new Map(data.drafts.map(record => [record.id, record]))
+	for (const draft of drafts) if (Number(draft.updatedAt) > Number(remoteDrafts.get(draft.id)?.updatedAt)) syncSavedRecord('workoutDrafts', draft)
+	history = sessions.sort((a, b) => b.date.localeCompare(a.date))
+	measurements = cloudMeasurements.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+	refresh()
+	setSyncStatus('Sincronizado com Google')
+}
+
+async function handleFirebaseAuth(user) {
+	const generation = ++authGeneration
+	firebaseUser = user
+	unsubscribeFirebaseData?.()
+	unsubscribeFirebaseData = null
+	const button = el('#firebase-auth-button')
+	button.textContent = user ? 'Sair do Google' : 'Entrar com Google'
+	setSyncStatus(user ? 'Conectando ao Realtime Database…' : 'Entre para sincronizar')
+	if (!user) return
+	try {
+		await storageReady
+		if (generation !== authGeneration) return
+		const localOwner = readText('treino.firebase.uid.v1')
+		const ownsLocalData = !localOwner || localOwner === user.uid
+		const [localSessions, localMeasurements, storedDrafts] = await Promise.all([getWorkoutSessions(), getWorkoutMeasurements(), getWorkoutDrafts()])
+		const localDrafts = storedDrafts.map(normalizeWorkoutDraft)
+		const synced = await syncUserData(user, ownsLocalData ? localSessions : [], ownsLocalData ? localMeasurements : [], ownsLocalData ? localDrafts : [])
+		if (generation !== authGeneration) return
+		if (!ownsLocalData) await Promise.all([clearWorkoutSessions(), clearWorkoutMeasurements(), clearWorkoutDrafts()])
+		const latestLocalDrafts = ownsLocalData ? await getWorkoutDrafts() : []
+		const cleanDrafts = mergeCloudRecords(latestLocalDrafts.map(normalizeWorkoutDraft), synced.drafts.map(normalizeWorkoutDraft))
+		await Promise.all([
+			...synced.sessions.map(record => saveWorkoutSession(record)),
+			...synced.measurements.map(record => saveWorkoutMeasurement(record)),
+			...cleanDrafts.map(record => saveWorkoutDraft(record)),
+			...cleanDrafts.map(record => saveUserRecord(user, 'workoutDrafts', record))
+		])
+		writeText('treino.firebase.uid.v1', user.uid)
+		if (!el('#session-dialog').open) {
+			const todayWorkout = getSchedule()[dayIndex(new Date())]
+			session = todayWorkout.key === 'R' ? null : await createSessionState(todayWorkout.key, -1, true)
+		}
+		history = synced.sessions.sort((a, b) => b.date.localeCompare(a.date))
+		measurements = synced.measurements.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+		refresh()
+		setSyncStatus('Sincronizado com Google')
+		unsubscribeFirebaseData = await watchUserData(user, data => {
+			void applyRemoteSnapshot(user, data, generation).catch(showFirebaseError)
+		}, showFirebaseError)
+	} catch (error) {
+		if (generation === authGeneration) showFirebaseError(error)
+	}
+}
+
+function syncSavedRecord(collection, record) {
+	if (!firebaseUser) return
+	void saveUserRecord(firebaseUser, collection, record).then(() => {
+		if (firebaseUser) setSyncStatus('Sincronizado com Google')
+	}).catch(showFirebaseError)
+}
+function saveSessionDraft() {
+	const ownerUid = firebaseUser?.uid
+	session.logs = session.logs.map((values, index) => values.map(value => normalizeRepLog(value, session.exercises[index])))
+	const draft = { id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, loads: session.loads, started: session.started, updatedAt: Date.now() }
+	void saveWorkoutDraft(draft).then(() => {
+		if (!ownerUid) return
+		setSyncStatus('Sincronizando rascunho…')
+		clearTimeout(draftSyncTimer)
+		draftSyncTimer = setTimeout(() => {
+			if (firebaseUser?.uid === ownerUid) syncSavedRecord('workoutDrafts', draft)
+		}, 350)
+	}).catch(error => console.error('Não foi possível salvar o rascunho do treino.', error))
+}
+
+function deleteSyncedRecord(collection, id) {
+	if (!firebaseUser) return
+	void deleteUserRecord(firebaseUser, collection, id).catch(showFirebaseError)
+}
 function demoSVG(type) {
 	const scenes = {
 		pull: '<path class="bar" d="M16 12H66M24 12v7M58 12v7"/><g><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v13m0-9-11-9 2-8m9 17 11-9-2-8m-9 26-8 12m8-12 8 12"/></g>',
@@ -321,18 +453,22 @@ async function createSessionState(key, focusIndex = -1, draftOnly = false) {
 	const draft = await getWorkoutDraft(`${today()}-${key}`)
 	const canResume = draft?.key === key && Array.isArray(draft.checks) && Array.isArray(draft.logs)
 	if (draftOnly && !canResume) return null
-	const saved = history.find(entry => entry.date === today() && entry.key === key)
+	const previous = history.find(entry => entry.key === key)
 	return {
 		key, workout, exercises,
 		compact: focusIndex >= 0,
 		visibleExerciseIndices: focusIndex >= 0 ? [focusIndex] : exercises.map((_, index) => index),
 		checks: exercises.map((exercise, index) => {
-			const savedExercise = saved?.exercises?.find(item => item.name === exercise.name)
+			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
 			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.checks[index]?.[setIndex] === true : setIndex < (Number(savedExercise?.completed) || 0))
 		}),
 		logs: exercises.map((exercise, index) => {
-			const savedExercise = saved?.exercises?.find(item => item.name === exercise.name)
-			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.logs[index]?.[setIndex] ?? null : savedExercise?.logs?.[setIndex] ?? null)
+			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
+			return Array.from({ length: exercise.sets }, (_, setIndex) => normalizeRepLog(canResume ? draft.logs[index]?.[setIndex] ?? savedExercise?.logs?.[setIndex] : savedExercise?.logs?.[setIndex], exercise))
+		}),
+		loads: exercises.map((exercise, index) => {
+			const savedExercise = previous?.exercises?.find(item => item.name === exercise.name)
+			return Array.from({ length: exercise.sets }, (_, setIndex) => canResume ? draft.loads?.[index]?.[setIndex] ?? savedExercise?.loads?.[setIndex] ?? '' : savedExercise?.loads?.[setIndex] ?? '')
 		}),
 		started: canResume && Number.isFinite(draft.started) ? draft.started : Date.now()
 	}
@@ -357,19 +493,23 @@ function renderSession() {
 	root.innerHTML = session.visibleExerciseIndices.map(exerciseIndex => {
 		const exercise = session.exercises[exerciseIndex]
 		const compact = session.compact
-		return `<article class="session-exercise${compact ? ' session-exercise-compact' : ''}">${compact ? '' : demo(exercise)}<div><h3>${escapeHTML(exercise.name)}</h3>${compact ? '' : `<p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p>`}<div class="set-controls">${Array.from({ length: exercise.sets }, (_, setIndex) => `<label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label>`).join('')}</div><div class="measurement-row">${session.checks[exerciseIndex].map((checked, setIndex) => checked ? `<label>Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: 8 reps" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label>` : '').join('')}</div></div></article>`
+		return `<article class="session-exercise${compact ? ' session-exercise-compact' : ''}">${compact ? '' : demo(exercise)}<div><h3>${escapeHTML(exercise.name)}</h3>${compact ? '' : `<p>${escapeHTML(exercise.cue)} · alvo: ${escapeHTML(exercise.reps)}</p>`}<div class="session-set-grid">${Array.from({ length: exercise.sets }, (_, setIndex) => `<div class="session-set-column ${session.checks[exerciseIndex][setIndex] ? 'is-checked' : ''}"><label class="set-check ${session.checks[exerciseIndex][setIndex] ? 'done' : ''}"><input type="checkbox" data-exercise="${exerciseIndex}" data-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? 'checked' : ''}>Série ${setIndex + 1}</label><label class="session-set-value">Reps / tempo<input type="text" inputmode="decimal" placeholder="Ex.: ${escapeHTML(exercise.reps)}" data-log-exercise="${exerciseIndex}" data-log-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? '' : 'disabled'} value="${escapeHTML(session.logs[exerciseIndex][setIndex] ?? '')}"></label><label class="session-set-value">Carga (kg)<input type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ex.: 10" data-load-exercise="${exerciseIndex}" data-load-set="${setIndex}" ${session.checks[exerciseIndex][setIndex] ? '' : 'disabled'} value="${escapeHTML(session.loads[exerciseIndex][setIndex] ?? '')}"></label></div>`).join('')}</div></div></article>`
 	}).join('')
 	root.scrollTop = scrollTop
 	root.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', () => {
 		const exerciseIndex = Number(input.dataset.exercise), setIndex = Number(input.dataset.set)
 		session.checks[exerciseIndex][setIndex] = input.checked
-		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
+		saveSessionDraft()
 		renderSession()
 		el('#session-body').querySelector(`input[data-exercise="${exerciseIndex}"][data-set="${setIndex}"]`)?.focus({ preventScroll: true })
 	}))
 	root.querySelectorAll('[data-log-exercise]').forEach(input => input.addEventListener('input', () => {
 		session.logs[Number(input.dataset.logExercise)][Number(input.dataset.logSet)] = input.value
-		void saveWorkoutDraft({ id: `${today()}-${session.key}`, date: today(), key: session.key, checks: session.checks, logs: session.logs, started: session.started })
+		saveSessionDraft()
+	}))
+	root.querySelectorAll('[data-load-exercise]').forEach(input => input.addEventListener('input', () => {
+		session.loads[Number(input.dataset.loadExercise)][Number(input.dataset.loadSet)] = input.value
+		saveSessionDraft()
 	}))
 	updateWorkoutFooter()
 	updateExerciseCompletion()
@@ -380,12 +520,15 @@ async function finishWorkout() {
 	if (!doneSets) return
 	const date = today()
 	const previous = history.find(item => item.date === date && item.key === session.key)
-	const completed = session.exercises.map((exercise, index) => ({ name: exercise.name, sets: exercise.sets, completed: session.checks[index].filter(Boolean).length, logs: session.logs[index].filter(Boolean) }))
-	const entry = { id: `${date}-${session.key}`, date, key: session.key, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((Date.now() - session.started) / 60000), exercises: completed }
+	const completed = session.exercises.map((exercise, index) => ({ name: exercise.name, sets: exercise.sets, completed: session.checks[index].filter(Boolean).length, logs: session.logs[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null), loads: session.loads[index].map((value, setIndex) => session.checks[index][setIndex] ? value : null) }))
+	const entry = { id: `${date}-${session.key}`, date, key: session.key, name: session.workout.name, focus: session.workout.focus, sets: doneSets, duration: Math.round((Date.now() - session.started) / 60000), exercises: completed, updatedAt: Date.now() }
 	if (previous) history = history.map(item => item.id === previous.id ? entry : item)
 	else history.unshift(entry)
 	await saveWorkoutSession(entry)
+	syncSavedRecord('workouts', entry)
+	clearTimeout(draftSyncTimer)
 	await deleteWorkoutDraft(`${date}-${session.key}`)
+	deleteSyncedRecord('workoutDrafts', `${date}-${session.key}`)
 	el('#session-dialog').close()
 	session = null
 	selectedDay = (new Date().getDay() + 6) % 7
@@ -472,9 +615,10 @@ function openHistory() {
 		const data = Object.fromEntries(Array.from(root.querySelectorAll('[data-measure]'), input => [input.dataset.measure, input.value.trim()]))
 		if (Object.values(data).every(value => !value)) { alert('Preencha pelo menos uma medida.'); return }
 		const date = today()
-		const record = { id: `${date}-${Date.now()}`, date, ...data }
+		const record = { id: `${date}-${Date.now()}`, date, ...data, updatedAt: Date.now() }
 		try {
 			await saveWorkoutMeasurement(record)
+		syncSavedRecord('measurements', record)
 			measurements.push(record)
 		} catch {
 			alert('Não foi possível salvar as medidas neste aparelho.')
@@ -539,7 +683,7 @@ document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('cl
 }))
 window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferredInstall = event; el('#install-button').hidden = false })
 el('#install-button').addEventListener('click', async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; el('#install-button').hidden = true })
-const isLocalhost = ['localhost', '::1'].includes(location.hostname) || location.hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(location.hostname)
+const isLocalhost = ['localhost', '::1'].includes(location.hostname) || location.hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(location.hostname) || /^192\.168(?:\.\d{1,3}){2}$/.test(location.hostname)
 if ('serviceWorker' in navigator && isLocalhost) {
 	window.addEventListener('load', async () => {
 		const registrations = await navigator.serviceWorker.getRegistrations()
@@ -549,7 +693,17 @@ if ('serviceWorker' in navigator && isLocalhost) {
 } else if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 	window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }))
 }
-initializeWorkoutStorage().catch(error => console.error('Não foi possível abrir o armazenamento dos treinos.', error))
+const storageReady = initializeWorkoutStorage().catch(error => console.error('Não foi possível abrir o armazenamento dos treinos.', error))
+watchAuthState(user => { void handleFirebaseAuth(user) }).catch(showFirebaseError)
+el('#firebase-auth-button').addEventListener('click', async () => {
+	const button = el('#firebase-auth-button')
+	button.disabled = true
+	try {
+		if (firebaseUser) await signOutFromFirebase()
+		else await signInWithGoogle()
+	} catch (error) { showFirebaseError(error) }
+	finally { button.disabled = false }
+})
 if (new URLSearchParams(location.search).get('rest') === '1') {
 	const url = new URL(location.href)
 	url.searchParams.delete('rest')
