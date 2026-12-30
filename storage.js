@@ -72,7 +72,7 @@ export function normalizePlan(saved, defaults = basePlan, appendMissing = false)
 			return {
 				id: knownExercise?.id || exercise.id || createUuid(),
 				name: canonicalName, sets: exercise.sets, reps: exercise.reps,
-				cue: knownExercise?.id === exerciseIds.barraSupinada ? knownExercise.cue : exercise.cue,
+				cue: defaults === preDumbbellPlan && [exerciseIds.barraSupinada, exerciseIds.agachamentoBulgaro].includes(knownExercise?.id) ? knownExercise.cue : exercise.cue,
 				type: exercise.type
 			}
 		})
