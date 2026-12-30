@@ -71,10 +71,12 @@ export function normalizePlan(saved, defaults = basePlan, appendMissing = false)
 			const knownExercise = exercise.id ? candidates.find(item => item.id === exercise.id) : candidates.find(item => item.name === canonicalName)
 			const replacementId = defaults === preDumbbellPlan ? preDumbbellExerciseReplacements.get(knownExercise?.id) : null
 			const configuredExercise = replacementId ? candidates.find(item => item.id === replacementId) : knownExercise
+			const useCanonicalCue = knownExercise?.id === exerciseIds.agachamentoBulgaro
+				|| (defaults === preDumbbellPlan && knownExercise?.id === exerciseIds.barraSupinada)
 			return {
 				id: configuredExercise?.id || knownExercise?.id || exercise.id || createUuid(),
 				name: replacementId ? configuredExercise.name : canonicalName, sets: exercise.sets, reps: exercise.reps,
-				cue: replacementId || (defaults === preDumbbellPlan && [exerciseIds.barraSupinada, exerciseIds.agachamentoBulgaro].includes(knownExercise?.id)) ? configuredExercise.cue : exercise.cue,
+				cue: (replacementId || useCanonicalCue) ? configuredExercise.cue : exercise.cue,
 				type: replacementId ? configuredExercise.type : exercise.type
 			}
 		})
