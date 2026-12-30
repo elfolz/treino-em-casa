@@ -115,7 +115,7 @@ export const videoGuides = {
 	[exerciseIds.remadaElastico]: 'H1gynQCzeBw',
 	[exerciseIds.roscaDiretaElastico]: 'A-PgnsVCaHU',
 	[exerciseIds.roscaMarteloElastico]: 'CTTsTVZM3Uk',
-	[exerciseIds.agachamentoElastico]: '13rt06PvZKY',
+	[exerciseIds.agachamentoElastico]: 'q3dli8a_0gE',
 	[exerciseIds.terraRomenoElastico]: '2QEWOq03UnE',
 	[exerciseIds.prancha]: 'fKwi_vkODy8',
 	[exerciseIds.abdominalReverso]: 'lncZxHLN88M',
@@ -124,4 +124,4 @@ export const videoGuides = {
 	[exerciseIds.mountainClimber]: 'hZb6jTbCLeE',
 	[exerciseIds.inclinacaoPelvicaPosterior]: '1ABX1NeGgA8'
 }
-export const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', '13rt06PvZKY', 'fKwi_vkODy8', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'nLA5q0gyI_Y', 'wpfScyVOyzs', 'OE6ulD2F-dc', '1ABX1NeGgA8'])
+export const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', 'q3dli8a_0gE', 'fKwi_vkODy8', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'nLA5q0gyI_Y', 'wpfScyVOyzs', 'OE6ulD2F-dc', '1ABX1NeGgA8'])
