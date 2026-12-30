@@ -34,6 +34,17 @@ export const exerciseIds = {
 	agachamentoElastico: '4d37f06a-edb2-45d7-9272-c5b5df03bdd4',
 	terraRomenoElastico: 'b2162037-9796-4f8d-aaf3-3b42d5e48547'
 }
+export const preDumbbellExerciseReplacements = new Map([
+	[exerciseIds.supinoHalter, exerciseIds.supinoElastico],
+	[exerciseIds.desenvolvimentoHalter, exerciseIds.desenvolvimentoElastico],
+	[exerciseIds.elevacaoLateralHalter, exerciseIds.elevacaoLateralElastico],
+	[exerciseIds.tricepsHalter, exerciseIds.tricepsElastico],
+	[exerciseIds.remadaHalter, exerciseIds.remadaElastico],
+	[exerciseIds.roscaDiretaHalter, exerciseIds.roscaDiretaElastico],
+	[exerciseIds.roscaMarteloHalter, exerciseIds.roscaMarteloElastico],
+	[exerciseIds.agachamentoGoblet, exerciseIds.agachamentoElastico],
+	[exerciseIds.terraRomenoHalter, exerciseIds.terraRomenoElastico]
+])
 
 export const basePlan = {
 	A: {

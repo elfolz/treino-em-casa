@@ -1,4 +1,4 @@
-import { basePlan, exerciseIds, preDumbbellPlan, workoutIds } from './workout-config.js'
+import { basePlan, exerciseIds, preDumbbellExerciseReplacements, preDumbbellPlan, workoutIds } from './workout-config.js'
 import { createUuid } from './environment-utils.js'
 
 export const storageKeys = { plan: 'treino.plan.v5', legacyPlan: 'treino.plan.v4', measures: 'treino.measures.v1' }
@@ -69,11 +69,13 @@ export function normalizePlan(saved, defaults = basePlan, appendMissing = false)
 			const canonicalName = !exercise.id && exercise.name === 'Pelvic tilt (inclinação pélvica posterior)' ? 'Inclinação pélvica posterior' : exercise.name.trim()
 			const candidates = [...defaults[key].exercises, ...basePlan[key].exercises, ...preDumbbellPlan[key].exercises]
 			const knownExercise = exercise.id ? candidates.find(item => item.id === exercise.id) : candidates.find(item => item.name === canonicalName)
+			const replacementId = defaults === preDumbbellPlan ? preDumbbellExerciseReplacements.get(knownExercise?.id) : null
+			const configuredExercise = replacementId ? candidates.find(item => item.id === replacementId) : knownExercise
 			return {
-				id: knownExercise?.id || exercise.id || createUuid(),
-				name: canonicalName, sets: exercise.sets, reps: exercise.reps,
-				cue: defaults === preDumbbellPlan && [exerciseIds.barraSupinada, exerciseIds.agachamentoBulgaro].includes(knownExercise?.id) ? knownExercise.cue : exercise.cue,
-				type: exercise.type
+				id: configuredExercise?.id || knownExercise?.id || exercise.id || createUuid(),
+				name: replacementId ? configuredExercise.name : canonicalName, sets: exercise.sets, reps: exercise.reps,
+				cue: replacementId || (defaults === preDumbbellPlan && [exerciseIds.barraSupinada, exerciseIds.agachamentoBulgaro].includes(knownExercise?.id)) ? configuredExercise.cue : exercise.cue,
+				type: replacementId ? configuredExercise.type : exercise.type
 			}
 		})
 		if (appendMissing) {

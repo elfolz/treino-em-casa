@@ -593,6 +593,10 @@ function renderSession() {
 	root.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', () => {
 		const exerciseIndex = Number(input.dataset.exercise), setIndex = Number(input.dataset.set)
 		session.checks[exerciseIndex][setIndex] = input.checked
+		if (input.checked && setIndex > 0 && session.checks[exerciseIndex][0]) {
+			session.logs[exerciseIndex][setIndex] = session.logs[exerciseIndex][0]
+			session.loads[exerciseIndex][setIndex] = session.loads[exerciseIndex][0]
+		}
 		saveSessionDraft()
 		renderSession()
 		el('#session-body').querySelector(`input[data-exercise="${exerciseIndex}"][data-set="${setIndex}"]`)?.focus({ preventScroll: true })
