@@ -30,7 +30,8 @@ export const basePlan = {
 			{ name: 'Prancha', sets: 2, reps: '30–45 segundos', cue: 'Mantenha o corpo alinhado e respire sem prender o ar.', type: 'plank' },
 			{ name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' },
 			{ name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' },
-			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' }
+			{ name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' },
+			{ name: 'Pelvic tilt (inclinação pélvica posterior)', sets: 2, reps: '10–15 repetições', cue: 'Deitado de costas com os joelhos dobrados, contraia suavemente o abdômen e role a pelve para aproximar a lombar do chão. Volte devagar sem forçar nem prender a respiração.', type: 'plank' }
 		]
 	}
 }
@@ -81,6 +82,7 @@ export const videoGuides = {
 	'Abdominal reverso': 'lncZxHLN88M',
 	'Dead bug': '4XLEnwUr1d8',
 	'Prancha lateral': 'RPr51FgCYbA',
-	'Mountain climber controlado': 'hZb6jTbCLeE'
+	'Mountain climber controlado': 'hZb6jTbCLeE',
+	'Inclinação pélvica posterior': '1ABX1NeGgA8'
 }
-export const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', '13rt06PvZKY', 'fKwi_vkODy8', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'nLA5q0gyI_Y', 'wpfScyVOyzs', 'OE6ulD2F-dc'])
+export const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', '13rt06PvZKY', 'fKwi_vkODy8', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'nLA5q0gyI_Y', 'wpfScyVOyzs', 'OE6ulD2F-dc', '1ABX1NeGgA8'])
