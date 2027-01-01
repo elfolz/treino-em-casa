@@ -26,6 +26,9 @@ export const exerciseIds = {
 	abdominalReverso: 'f2b3447a-3708-458b-9d53-f6ebe0609e28',
 	rodaAbdominal: '104d843a-1855-4aa2-91a0-0f890ae639a5',
 	inclinacaoPelvicaAnterior: '0fd622b3-a13b-4c61-9b11-e4b554a9e93d',
+	flexaoCervical: 'ceac8fc8-25c8-4da5-a6b4-f16b07cb3e7a',
+	extensaoCervical: '90620e30-40a4-473d-afb9-86a497cf1bd7',
+	flexaoLateralCervical: '345aac28-676b-44b2-a966-06e1441f9c3d',
 	supinoElastico: '57615b81-e942-45da-8223-70e47e6e5022',
 	desenvolvimentoElastico: 'd2fc41d9-a1b8-460c-a562-3c9e59d662ec',
 	elevacaoLateralElastico: '72680f99-835c-4b4f-8164-264b04437694',
@@ -61,14 +64,17 @@ export const basePlan = {
 		]
 	},
 	B: {
-		name: 'Treino B', focus: 'Costas, bíceps e core', duration: '30–40 min', rest: '60–120 s', exercises: [
+		name: 'Treino B', focus: 'Costas, bíceps, core e pescoço', duration: '35–45 min', rest: '60–120 s', exercises: [
 			{ id: exerciseIds.barraSupinada, name: 'Barra supinada', sets: 3, reps: '5–10 repetições', cue: 'Palmas voltadas para você. Se precisar, use uma faixa própria de assistência presa à barra conforme as instruções do kit; teste a fixação antes e controle a descida.', type: 'pull' },
 			{ id: exerciseIds.remadaHalter, name: 'Remada unilateral com halter apoiada no banco', sets: 3, reps: '8–12 por lado', cue: 'Apoie uma mão e o joelho no banco firme. Puxe o halter em direção ao quadril sem girar o tronco.', type: 'pull' },
 			{ id: exerciseIds.roscaDiretaHalter, name: 'Rosca direta com halteres', sets: 2, reps: '8–12 repetições', cue: 'Fique em pé com tronco estável e cotovelos junto ao corpo. Suba e desça sem balançar.', type: 'pull' },
 			{ id: exerciseIds.roscaMarteloHalter, name: 'Rosca martelo com halteres', sets: 2, reps: '8–12 repetições', cue: 'Mantenha as palmas voltadas uma para a outra e os cotovelos perto do corpo; evite usar o embalo.', type: 'pull' },
 			{ id: exerciseIds.facePull, name: 'Face pull com elástico', sets: 2, reps: '12–15 repetições', cue: 'Use uma ancoragem apropriada e firme na altura do rosto ou um pouco acima. Puxe a faixa em direção ao rosto com os cotovelos abertos e volte devagar.', type: 'band' },
 			{ id: exerciseIds.mountainClimber, name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' },
-			{ id: exerciseIds.deadBug, name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' }
+			{ id: exerciseIds.deadBug, name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' },
+			{ id: exerciseIds.flexaoCervical, name: 'Flexão cervical deitada', sets: 2, reps: '10–15 repetições', cue: 'Deite de costas no banco firme, com a cabeça livre além da borda e os ombros apoiados. Eleve a cabeça em movimento curto e controlado, depois retorne sem deixar cair. Comece sem carga; pare se causar dor, tontura ou formigamento.', type: 'neck' },
+			{ id: exerciseIds.extensaoCervical, name: 'Extensão cervical deitada', sets: 2, reps: '10–15 repetições', cue: 'Deite de bruços no banco firme, com a cabeça livre além da borda e o tronco apoiado. Eleve a cabeça só até alinhá-la ao tronco e retorne devagar, sem forçar a extensão. Comece sem carga; pare se causar dor, tontura ou formigamento.', type: 'neck' },
+			{ id: exerciseIds.flexaoLateralCervical, name: 'Flexão lateral cervical deitada', sets: 2, reps: '10–15 por lado', cue: 'Deite de lado no banco firme, com a cabeça livre além da borda. Aproxime a orelha do ombro e volte ao alinhamento com controle; complete os dois lados. Comece sem carga e sem forçar a amplitude. Pare se causar dor, tontura ou formigamento.', type: 'neck' }
 		]
 	},
 	C: {
@@ -107,35 +113,38 @@ replaceExercise('C', exerciseIds.agachamentoGoblet, { id: exerciseIds.agachament
 replaceExercise('C', exerciseIds.terraRomenoHalter, { id: exerciseIds.terraRomenoElastico, name: 'Terra romeno com elástico', sets: 3, reps: '10–15 repetições', cue: 'Pise na faixa e segure as pontas. Leve o quadril para trás com joelhos levemente flexionados, mantendo a coluna neutra.', type: 'band' })
 export const getPlanForDate = (date, currentPlan, temporaryPlan = preDumbbellPlan) => date <= equipmentTransitionDate ? temporaryPlan : currentPlan
 export const videoGuides = {
-	[exerciseIds.pullApart]: 'smSSXITNpCI',
-	[exerciseIds.facePull]: 'QmZ9jnirzd0',
-	[exerciseIds.supinoHalter]: 'tDxKGeY-hjQ',
-	[exerciseIds.desenvolvimentoHalter]: 'dgnvHzvNOIk',
-	[exerciseIds.elevacaoLateralHalter]: 'jannLx4RxKo',
+	[exerciseIds.pullApart]: { id: 'smSSXITNpCI', start: 0 },
+	[exerciseIds.facePull]: { id: 'QmZ9jnirzd0', start: 233 },
+	[exerciseIds.supinoHalter]: { id: 'tDxKGeY-hjQ', start: 0 },
+	[exerciseIds.desenvolvimentoHalter]: { id: 'dgnvHzvNOIk', start: 0 },
+	[exerciseIds.elevacaoLateralHalter]: { id: 'jannLx4RxKo', start: 0 },
 	[exerciseIds.tricepsHalter]: '_Oviuheo98s',
-	[exerciseIds.remadaHalter]: '1jVhayykw_4',
+	[exerciseIds.remadaHalter]: { id: '1jVhayykw_4', start: 0 },
 	[exerciseIds.roscaDiretaHalter]: 'cNBC1seGpqo',
 	[exerciseIds.roscaMarteloHalter]: 'b1OqzgTGlFY',
-	[exerciseIds.agachamentoGoblet]: 'uLYM3X-B2SA',
+	[exerciseIds.agachamentoGoblet]: { id: 'uLYM3X-B2SA', start: 0 },
 	[exerciseIds.terraRomenoHalter]: 'OE6ulD2F-dc',
-	[exerciseIds.agachamentoBulgaro]: 'MzjO0-M-wns',
-	[exerciseIds.flexao]: 'IODxDxX7oi4',
-	[exerciseIds.supinoElastico]: 'WKc2lEP7QoE',
-	[exerciseIds.desenvolvimentoElastico]: 'Y4Q93V0lEQ4',
-	[exerciseIds.elevacaoLateralElastico]: 'DcQ_RJZIqyQ',
-	[exerciseIds.tricepsElastico]: 'Wm0Bk46xL6E',
-	[exerciseIds.barraSupinada]: 'E2aC7iPfKD4',
-	[exerciseIds.remadaElastico]: 'H1gynQCzeBw',
-	[exerciseIds.roscaDiretaElastico]: 'A-PgnsVCaHU',
-	[exerciseIds.roscaMarteloElastico]: '5OXAD5tfc2A',
+	[exerciseIds.agachamentoBulgaro]: { id: 'MzjO0-M-wns', start: 0 },
+	[exerciseIds.flexao]: { id: 'IODxDxX7oi4', start: 57 },
+	[exerciseIds.supinoElastico]: { id: 'WKc2lEP7QoE', start: 350 },
+	[exerciseIds.desenvolvimentoElastico]: { id: 'Y4Q93V0lEQ4', start: 135 },
+	[exerciseIds.elevacaoLateralElastico]: { id: 'DcQ_RJZIqyQ', start: 0 },
+	[exerciseIds.tricepsElastico]: { id: 'Wm0Bk46xL6E', start: 0 },
+	[exerciseIds.barraSupinada]: { id: 'E2aC7iPfKD4', start: 0 },
+	[exerciseIds.remadaElastico]: { id: 'H1gynQCzeBw', start: 460 },
+	[exerciseIds.roscaDiretaElastico]: { id: 'A-PgnsVCaHU', start: 0 },
+	[exerciseIds.roscaMarteloElastico]: { id: '5OXAD5tfc2A', start: 0 },
 	[exerciseIds.agachamentoElastico]: 'q3dli8a_0gE',
-	[exerciseIds.terraRomenoElastico]: '2QEWOq03UnE',
-	[exerciseIds.prancha]: 'mwlp75MS6Rg',
-	[exerciseIds.abdominalReverso]: 'lncZxHLN88M',
-	[exerciseIds.deadBug]: '4XLEnwUr1d8',
-	[exerciseIds.pranchaLateral]: 'RPr51FgCYbA',
+	[exerciseIds.terraRomenoElastico]: { id: '2QEWOq03UnE', start: 0 },
+	[exerciseIds.prancha]: { id: 'mwlp75MS6Rg', start: 0 },
+	[exerciseIds.abdominalReverso]: { id: 'lncZxHLN88M', start: 0 },
+	[exerciseIds.deadBug]: { id: '4XLEnwUr1d8', start: 26 },
+	[exerciseIds.pranchaLateral]: { id: 'RPr51FgCYbA', start: 40 },
 	[exerciseIds.mountainClimber]: 'hZb6jTbCLeE',
-	[exerciseIds.inclinacaoPelvicaAnterior]: 'X8U7q11ir38',
-	[exerciseIds.rodaAbdominal]: 'Dd2z6TYCJ6g'
+	[exerciseIds.inclinacaoPelvicaAnterior]: { id: 'X8U7q11ir38', start: 0 },
+	[exerciseIds.rodaAbdominal]: { id: 'Dd2z6TYCJ6g', start: 0 },
+	[exerciseIds.flexaoCervical]: { id: 'gimeRpdqWQw', start: 239 },
+	[exerciseIds.extensaoCervical]: { id: 'gimeRpdqWQw', start: 340 },
+	[exerciseIds.flexaoLateralCervical]: { id: 'gimeRpdqWQw', start: 160 }
 }
 export const shortVideoIds = new Set(['q3dli8a_0gE', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'OE6ulD2F-dc', '1ABX1NeGgA8'])

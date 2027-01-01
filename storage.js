@@ -4,6 +4,8 @@ import { createUuid } from './environment-utils.js'
 export const storageKeys = { plan: 'treino.plan.v5', legacyPlan: 'treino.plan.v4', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
 export const restStorageKey = 'treino.rest-days.v2'
+const neckExerciseIds = [exerciseIds.flexaoCervical, exerciseIds.extensaoCervical, exerciseIds.flexaoLateralCervical]
+const legacyNeckIsometricId = 'fd915a81-ff4e-4033-9567-8434d8fd62aa'
 const rolloutReplacementsByWorkout = {
 	A: new Map([[exerciseIds.deadBug, exerciseIds.rodaAbdominal]]),
 	C: new Map([[exerciseIds.abdominalReverso, exerciseIds.rodaAbdominal]])
@@ -60,7 +62,7 @@ export const getAppSetting = key => workoutStoreRequest('settings', 'readonly', 
 export const saveAppSetting = (key, value) => workoutStoreRequest('settings', 'readwrite', store => store.put({ id: key, value }))
 export function normalizePlan(saved, defaults = basePlan, appendMissing = false) {
 	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(defaults)
-	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])
+	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold', 'neck'])
 	const next = structuredClone(defaults)
 	for (const key of ['A', 'B', 'C']) {
 		const exercises = saved[key]?.exercises
@@ -108,7 +110,19 @@ export function loadPlan() {
 	const currentSaved = read(storageKeys.plan, null)
 	const saved = currentSaved ?? read(storageKeys.legacyPlan, null) ?? read('treino.plan.v3', null) ?? read('treino.plan.v2', null)
 	if (!saved) return structuredClone(basePlan)
-	const next = normalizePlan(saved, basePlan, !currentSaved)
+	let next = normalizePlan(saved, basePlan, !currentSaved)
+	if (saved) next = migrateNeckHypertrophyPlan(next, basePlan, 'treino.rollout.neck-hypertrophy.v1')
 	if (!currentSaved || JSON.stringify(currentSaved) !== JSON.stringify(next)) writeJSON(storageKeys.plan, next)
+	return next
+}
+export function migrateNeckHypertrophyPlan(plan, defaults, rolloutKey) {
+	if (read(rolloutKey, false)) return plan
+	const next = structuredClone(plan)
+	next.B.exercises = next.B.exercises.filter(exercise => exercise.id !== legacyNeckIsometricId)
+	for (const id of neckExerciseIds) {
+		const exercise = defaults.B.exercises.find(item => item.id === id)
+		if (exercise && !next.B.exercises.some(item => item.id === id)) next.B.exercises.push(structuredClone(exercise))
+	}
+	writeJSON(rolloutKey, true)
 	return next
 }

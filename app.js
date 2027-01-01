@@ -2,7 +2,7 @@ import { basePlan, exerciseIds, getPlanForDate, preDumbbellPlan, equipmentTransi
 import {
 	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
 	getAppSetting, saveAppSetting, getWorkoutDraft, getWorkoutDrafts, saveWorkoutDraft, deleteWorkoutDraft, clearWorkoutDrafts, getWorkoutSessions,
-	saveWorkoutSession, deleteWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements, normalizePlan
+	saveWorkoutSession, deleteWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements, normalizePlan, migrateNeckHypertrophyPlan
 } from './storage.js'
 import { signInWithGoogle, signOutFromFirebase, watchAuthState, syncUserData, watchUserData, saveUserRecord, deleteUserRecord } from './firebase-sync.js'
 import { escapeHTML, localDate, today, dateLabel, weekStart, weekKey, dayIndex } from './date-utils.js'
@@ -25,6 +25,7 @@ let plan = loadPlan()
 const temporaryPlanStorageKey = 'treino.plan.pre-dumbbell.v1'
 const savedTemporaryBandPlan = read(temporaryPlanStorageKey, null)
 let temporaryBandPlan = normalizePlan(savedTemporaryBandPlan || structuredClone(preDumbbellPlan), preDumbbellPlan)
+if (savedTemporaryBandPlan) temporaryBandPlan = migrateNeckHypertrophyPlan(temporaryBandPlan, preDumbbellPlan, 'treino.rollout.neck-hypertrophy.pre-dumbbell.v1')
 if (savedTemporaryBandPlan && JSON.stringify(savedTemporaryBandPlan) !== JSON.stringify(temporaryBandPlan)) writeJSON(temporaryPlanStorageKey, temporaryBandPlan)
 let history = []
 let measurements = []
@@ -347,16 +348,23 @@ function demoSVG(type) {
 		plank: '<path class="bar" d="M8 53H72"/><g><circle class="head" cx="19" cy="35" r="5"/><path class="body" d="m24 37 22 6 14 4m-35-10-7 10m28-5 7 11m-9-15 4 15"/></g>',
 		band: '<g><circle class="head" cx="40" cy="17" r="5"/><path class="body" d="M40 23v18m0-12L22 34m18-11 18 11M40 41 31 60m9-19 10 19M22 34 18 27m40 7 4-7"/></g><path class="bar" d="M16 27l6 7m40-7-6 7"/>',
 		hang: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g><circle class="head" cx="41" cy="28" r="5"/><path class="body" d="M41 34v15m0-12-12-17m12 17 12-17m-12 29-8 12m8-12 8 12"/></g>',
-		hold: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g><circle class="head" cx="41" cy="24" r="5"/><path class="body" d="M41 30v13m0-9-12-8 1-10m11 18 12-8-1-10m-11 27-8 14m8-14 8 14"/></g>'
+		hold: '<path class="bar" d="M13 12H68M20 12v8M61 12v8"/><g><circle class="head" cx="41" cy="24" r="5"/><path class="body" d="M41 30v13m0-9-12-8 1-10m11 18 12-8-1-10m-11 27-8 14m8-14 8 14"/></g>',
+		neck: '<path class="bar" d="M14 56H66"/><circle class="head" cx="40" cy="17" r="7"/><path class="body" d="M40 24v22m-16 0h32M40 46 28 62m12-16 12 16"/><path class="bar" d="M30 13h-5m30 0h-5"/>'
 	}
 	return `<svg viewBox="0 0 80 70" aria-hidden="true">${scenes[type] || scenes.push}</svg>`
 }
 
 function demo(exercise) {
 	const type = exercise.type
-	const guide = videoGuides[exercise.id]
-	const video = guide ? `<button class="demo-video-trigger" type="button" data-exercise-id="${escapeHTML(exercise.id)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">${shortVideoIds.has(guide) ? 'Assistir Short' : 'Assistir demonstração'}</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
+	const configuredGuide = videoGuides[exercise.id]
+	const guide = typeof configuredGuide === 'string' ? { id: configuredGuide, start: 0 } : configuredGuide
+	const startLink = guide && typeof configuredGuide !== 'string' ? `?t=${guide.start}s` : ''
+	const video = guide ? `<button class="demo-video-trigger" type="button" data-exercise-id="${escapeHTML(exercise.id)}" data-video-title="${escapeHTML(exercise.name)}" aria-label="Assistir demonstração de ${escapeHTML(exercise.name)}"><img src="https://i.ytimg.com/vi/${escapeHTML(guide.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="demo-play-icon material-symbols-outlined" aria-hidden="true">play_arrow</span><span class="demo-watch-label">${shortVideoIds.has(guide.id) ? 'Assistir Short' : 'Assistir demonstração'}</span></button><a class="demo-credit" href="https://youtu.be/${escapeHTML(guide.id)}${startLink}" target="_blank" rel="noopener noreferrer" aria-label="Abrir demonstração no YouTube">YouTube <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>` : ''
 	return `<div class="demo ${escapeHTML(type)}${guide ? ' has-video' : ''}">${video || demoSVG(type)}</div>`
+}
+
+function formatVideoTimestamp(seconds) {
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 function renderDate() {
@@ -936,13 +944,16 @@ document.addEventListener('click', event => {
 	if (!button) return
 	const dialog = el('#video-dialog')
 	const video = el('#video-player')
-	const guide = videoGuides[button.dataset.exerciseId]
+	const configuredGuide = videoGuides[button.dataset.exerciseId]
+	const guide = typeof configuredGuide === 'string' ? { id: configuredGuide, start: 0 } : configuredGuide
 	if (!guide) return
-	const videoId = encodeURIComponent(guide)
+	const videoId = encodeURIComponent(guide.id)
+	const start = Number.isInteger(guide.start) && guide.start > 0 ? guide.start : 0
+	const hasTimestamp = typeof configuredGuide !== 'string'
 	const title = button.dataset.videoTitle
-	el('#video-title').textContent = title
+	el('#video-title').textContent = hasTimestamp ? `${title} · trecho ${formatVideoTimestamp(start)}` : title
 	video.title = `Demonstração de ${title} no YouTube`
-	video.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&controls=1&hl=pt-BR&playsinline=1&rel=0&mute=1&cc_load_policy=0`
+	video.src = `https://www.youtube-nocookie.com/embed/${videoId}?start=${start}&autoplay=1&controls=1&hl=pt-BR&playsinline=1&rel=0&mute=1&cc_load_policy=0`
 	dialog.showModal()
 })
 el('#video-dialog').addEventListener('click', event => { if (event.target === el('#video-dialog')) el('#video-dialog').close() })
