@@ -11,6 +11,7 @@ import { createUuid, isLocalHost } from './environment-utils.js'
 
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const weekdayNames = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
+const sundayFirstWeekdayOrder = [6, 0, 1, 2, 3, 4, 5]
 
 const measurementFields = [
 	{ key: 'abdomen', inputLabel: 'Abdômen (cm)', label: 'Abdômen', unit: 'cm', step: '0.1' },
@@ -558,11 +559,12 @@ function renderStats() {
 function renderRestPlanner() {
 	const currentWeek = weekKey()
 	const selectedWeekday = Number(restDraft.weekly[currentWeek] ?? 6)
-	const startLabel = dateLabel(currentWeek, { day: 'numeric', month: 'long' })
-	const endDate = new Date(`${currentWeek}T12:00:00`)
-	endDate.setDate(endDate.getDate() + 6)
-	el('#rest-week-label').textContent = `Semana de ${startLabel} a ${dateLabel(localDate(endDate), { day: 'numeric', month: 'long' })}`
-	el('#rest-week-days').innerHTML = weekdays.map((day, index) => `<button class="rest-day-option ${index === selectedWeekday ? 'selected' : ''}" type="button" data-rest-weekday="${index}" aria-pressed="${index === selectedWeekday}"><span>${day}</span><small>${weekdayNames[index]}</small></button>`).join('')
+	const weekStartDate = new Date(`${currentWeek}T12:00:00`)
+	weekStartDate.setDate(weekStartDate.getDate() - 1)
+	const weekEndDate = new Date(weekStartDate)
+	weekEndDate.setDate(weekEndDate.getDate() + 6)
+	el('#rest-week-label').textContent = `Semana de ${dateLabel(localDate(weekStartDate), { day: 'numeric', month: 'long' })} a ${dateLabel(localDate(weekEndDate), { day: 'numeric', month: 'long' })}`
+	el('#rest-week-days').innerHTML = sundayFirstWeekdayOrder.map(index => `<button class="rest-day-option ${index === selectedWeekday ? 'selected' : ''}" type="button" data-rest-weekday="${index}" aria-pressed="${index === selectedWeekday}"><span>${weekdays[index]}</span><small>${weekdayNames[index]}</small></button>`).join('')
 	el('#rest-week-days').querySelectorAll('[data-rest-weekday]').forEach(button => button.addEventListener('click', () => {
 		restDraft.weekly[currentWeek] = Number(button.dataset.restWeekday)
 		renderRestPlanner()
@@ -571,7 +573,7 @@ function renderRestPlanner() {
 	el('#rest-month-title').textContent = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(calendarMonth)
 	const first = new Date(year, month, 1)
 	const daysInMonth = new Date(year, month + 1, 0).getDate()
-	const blanks = Array.from({ length: dayIndex(first) }, () => '<span class="calendar-empty" aria-hidden="true"></span>')
+	const blanks = Array.from({ length: first.getDay() }, () => '<span class="calendar-empty" aria-hidden="true"></span>')
 	const cells = Array.from({ length: daysInMonth }, (_, index) => {
 		const date = new Date(year, month, index + 1, 12)
 		const key = localDate(date)
