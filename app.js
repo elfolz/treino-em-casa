@@ -1,7 +1,7 @@
 import { basePlan, exerciseIds, getPlanForDate, preDumbbellPlan, equipmentTransitionDate, videoGuides, shortVideoIds, workoutIds } from './workout-config.js'
 import {
 	loadPlan, read, readText, remove, restStorageKey, storageKeys, writeJSON, writeText,
-	getWorkoutDraft, getWorkoutDrafts, saveWorkoutDraft, deleteWorkoutDraft, clearWorkoutDrafts, getWorkoutSessions,
+	getAppSetting, saveAppSetting, getWorkoutDraft, getWorkoutDrafts, saveWorkoutDraft, deleteWorkoutDraft, clearWorkoutDrafts, getWorkoutSessions,
 	saveWorkoutSession, deleteWorkoutSession, clearWorkoutSessions, getWorkoutMeasurements, saveWorkoutMeasurement, clearWorkoutMeasurements, normalizePlan
 } from './storage.js'
 import { signInWithGoogle, signOutFromFirebase, watchAuthState, syncUserData, watchUserData, saveUserRecord, deleteUserRecord } from './firebase-sync.js'
@@ -27,9 +27,8 @@ let temporaryBandPlan = normalizePlan(savedTemporaryBandPlan || structuredClone(
 if (savedTemporaryBandPlan && JSON.stringify(savedTemporaryBandPlan) !== JSON.stringify(temporaryBandPlan)) writeJSON(temporaryPlanStorageKey, temporaryBandPlan)
 let history = []
 let measurements = []
-let restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
-restSettings.weekly ||= {}
-restSettings.overrides ||= {}
+let restSettings = { weekly: {}, overrides: {} }
+const getRestSettingsRecord = () => ({ ...restSettings, id: 'calendar', updatedAt: Number(restSettings.updatedAt) || 0 })
 let selectedDay = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
 let session = null
 let firebaseUser = null
@@ -131,6 +130,15 @@ function normalizeRecords(records, normalize) {
 }
 
 async function initializeWorkoutStorage() {
+	const storedRestSettings = await getAppSetting(restStorageKey)
+	if (storedRestSettings) restSettings = storedRestSettings
+	else {
+		restSettings = read(restStorageKey, { weekly: {}, overrides: {} })
+		await saveAppSetting(restStorageKey, restSettings)
+	}
+	remove(restStorageKey)
+	restSettings.weekly ||= {}
+	restSettings.overrides ||= {}
 	const legacyHistory = read('treino.history.v1', [])
 	if (Array.isArray(legacyHistory) && legacyHistory.length) {
 		for (const item of legacyHistory) {
@@ -220,12 +228,20 @@ async function applyRemoteSnapshot(user, data, generation) {
 	const sessions = mergeCloudRecords(localSessions.map(normalizeWorkoutRecord), normalizedCloudSessions.records)
 	const cloudMeasurements = mergeCloudRecords(localMeasurements, data.measurements)
 	const drafts = mergeCloudRecords(localDrafts.map(normalizeWorkoutDraft), normalizedCloudDrafts.records)
+	const syncedSettings = mergeCloudRecords([getRestSettingsRecord()], data.settings || []).find(record => record.id === 'calendar')
 	await Promise.all([
 		...sessions.map(record => saveWorkoutSession(record)),
 		...cloudMeasurements.map(record => saveWorkoutMeasurement(record)),
 		...drafts.map(record => saveWorkoutDraft(record))
 	])
 	if (generation !== authGeneration || firebaseUser?.uid !== user.uid) return
+	if (syncedSettings) {
+		restSettings = { weekly: {}, overrides: {}, ...syncedSettings }
+		delete restSettings.id
+		await saveAppSetting(restStorageKey, restSettings)
+		const remoteSetting = (data.settings || []).find(record => record.id === 'calendar')
+		if (Number(syncedSettings.updatedAt) > Number(remoteSetting?.updatedAt)) syncSavedRecord('settings', syncedSettings)
+	}
 	const remoteDrafts = new Map(data.drafts.map(record => [record.id, record]))
 	for (const draft of drafts) if (Number(draft.updatedAt) > Number(remoteDrafts.get(draft.id)?.updatedAt)) syncSavedRecord('workoutDrafts', draft)
 	history = sessions.sort((a, b) => b.date.localeCompare(a.date))
@@ -255,14 +271,24 @@ async function handleFirebaseAuth(user) {
 		const ownsLocalData = !localOwner || localOwner === user.uid
 		const [localSessions, localMeasurements, storedDrafts] = await Promise.all([getWorkoutSessions(), getWorkoutMeasurements(), getWorkoutDrafts()])
 		const localDrafts = storedDrafts.map(normalizeWorkoutDraft)
-		const synced = await syncUserData(user, ownsLocalData ? localSessions : [], ownsLocalData ? localMeasurements : [], ownsLocalData ? localDrafts : [])
+		const localSettings = ownsLocalData ? [getRestSettingsRecord()] : []
+		const synced = await syncUserData(user, ownsLocalData ? localSessions : [], ownsLocalData ? localMeasurements : [], ownsLocalData ? localDrafts : [], localSettings)
 		if (generation !== authGeneration) return
 		const normalizedSessions = normalizeRecords(synced.sessions, normalizeWorkoutRecord)
 		const normalizedDrafts = normalizeRecords(synced.drafts, normalizeWorkoutDraft)
+		const syncedRestSettings = synced.settings.find(record => record.id === 'calendar')
 		if (normalizedSessions.legacyIds.length) await syncMigratedRecords(user, 'workouts', normalizedSessions)
 		if (normalizedDrafts.legacyIds.length) await syncMigratedRecords(user, 'workoutDrafts', normalizedDrafts)
 		if (generation !== authGeneration) return
 		if (!ownsLocalData) await Promise.all([clearWorkoutSessions(), clearWorkoutMeasurements(), clearWorkoutDrafts()])
+		if (syncedRestSettings) {
+			restSettings = { weekly: {}, overrides: {}, ...syncedRestSettings }
+			delete restSettings.id
+			await saveAppSetting(restStorageKey, restSettings)
+		} else if (!ownsLocalData) {
+			restSettings = { weekly: {}, overrides: {} }
+			await saveAppSetting(restStorageKey, restSettings)
+		}
 		const latestLocalDrafts = ownsLocalData ? await getWorkoutDrafts() : []
 		const cleanDrafts = mergeCloudRecords(latestLocalDrafts.map(normalizeWorkoutDraft), normalizedDrafts.records)
 		await Promise.all([
@@ -587,9 +613,11 @@ function openRestPlanner(fromReminder = false) {
 	dialog.showModal()
 }
 
-function saveRestPlanner() {
+async function saveRestPlanner() {
 	restSettings = restDraft
-	writeJSON(restStorageKey, restSettings)
+	restSettings.updatedAt = Date.now()
+	await saveAppSetting(restStorageKey, restSettings)
+	syncSavedRecord('settings', getRestSettingsRecord())
 	restDraft = null
 	el('#rest-dialog').close()
 	refresh()
@@ -957,8 +985,8 @@ if (new URLSearchParams(location.search).get('rest') === '1') {
 	const url = new URL(location.href)
 	url.searchParams.delete('rest')
 	window.history.replaceState(null, '', `${url.pathname}${url.hash}`)
-	openRestPlanner(true)
+	void storageReady.then(() => openRestPlanner(true))
 } else {
-	checkWeeklyRestReminder()
+	void storageReady.then(checkWeeklyRestReminder)
 }
 window.setInterval(checkWeeklyRestReminder, 60_000)

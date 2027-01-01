@@ -14,12 +14,13 @@ export const writeText = (key, value) => localStorage.setItem(key, value)
 export const writeJSON = (key, value) => localStorage.setItem(key, JSON.stringify(value))
 export const remove = key => localStorage.removeItem(key)
 const workoutDatabase = new Promise((resolve, reject) => {
-	const request = indexedDB.open(workoutDatabaseName, 2)
+	const request = indexedDB.open(workoutDatabaseName, 3)
 	request.onupgradeneeded = () => {
 		const database = request.result
 		if (!database.objectStoreNames.contains('sessions')) database.createObjectStore('sessions', { keyPath: 'id' })
 		if (!database.objectStoreNames.contains('drafts')) database.createObjectStore('drafts', { keyPath: 'id' })
 		if (!database.objectStoreNames.contains('measurements')) database.createObjectStore('measurements', { keyPath: 'id' })
+		if (!database.objectStoreNames.contains('settings')) database.createObjectStore('settings', { keyPath: 'id' })
 	}
 	request.onsuccess = () => resolve(request.result)
 	request.onerror = () => reject(request.error)
@@ -55,6 +56,8 @@ export const clearWorkoutSessions = () => workoutStoreRequest('sessions', 'readw
 export const getWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readonly', store => store.getAll())
 export const saveWorkoutMeasurement = record => workoutStoreRequest('measurements', 'readwrite', store => store.put(record))
 export const clearWorkoutMeasurements = () => workoutStoreRequest('measurements', 'readwrite', store => store.clear())
+export const getAppSetting = key => workoutStoreRequest('settings', 'readonly', store => store.get(key)).then(record => record?.value)
+export const saveAppSetting = (key, value) => workoutStoreRequest('settings', 'readwrite', store => store.put({ id: key, value }))
 export function normalizePlan(saved, defaults = basePlan, appendMissing = false) {
 	if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return structuredClone(defaults)
 	const allowedTypes = new Set(['push', 'pull', 'pike', 'plank', 'band', 'hang', 'hold'])

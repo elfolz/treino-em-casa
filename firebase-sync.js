@@ -70,7 +70,7 @@ export async function watchAuthState(callback) {
 	return onAuthStateChanged(auth, callback)
 }
 
-export async function syncUserData(user, localSessions, localMeasurements, localDrafts) {
+export async function syncUserData(user, localSessions, localMeasurements, localDrafts, localSettings = []) {
 	await user.getIdToken()
 	const { database, get, ref, set } = await getServices()
 	const userRef = ref(database, getUserDataPath(user.uid))
@@ -79,19 +79,21 @@ export async function syncUserData(user, localSessions, localMeasurements, local
 	const sessions = mergeRecords(localSessions, recordsFrom(cloud.workouts))
 	const measurements = mergeRecords(localMeasurements, recordsFrom(cloud.measurements))
 	const drafts = mergeRecords(localDrafts, recordsFrom(cloud.workoutDrafts))
+	const settings = mergeRecords(localSettings, recordsFrom(cloud.settings))
 	await Promise.all([
 		...sessions.map(record => set(ref(database, `${getUserDataPath(user.uid)}/workouts/${record.id}`), record)),
 		...measurements.map(record => set(ref(database, `${getUserDataPath(user.uid)}/measurements/${record.id}`), record)),
-		...drafts.map(record => set(ref(database, `${getUserDataPath(user.uid)}/workoutDrafts/${record.id}`), record))
+		...drafts.map(record => set(ref(database, `${getUserDataPath(user.uid)}/workoutDrafts/${record.id}`), record)),
+		...settings.map(record => set(ref(database, `${getUserDataPath(user.uid)}/settings/${record.id}`), record))
 	])
-	return { sessions, measurements, drafts }
+	return { sessions, measurements, drafts, settings }
 }
 
 export async function watchUserData(user, callback, onError) {
 	const { database, onValue, ref } = await getServices()
 	return onValue(ref(database, getUserDataPath(user.uid)), snapshot => {
 		const cloud = snapshot.val() || {}
-		callback({ sessions: recordsFrom(cloud.workouts), measurements: recordsFrom(cloud.measurements), drafts: recordsFrom(cloud.workoutDrafts) })
+		callback({ sessions: recordsFrom(cloud.workouts), measurements: recordsFrom(cloud.measurements), drafts: recordsFrom(cloud.workoutDrafts), settings: recordsFrom(cloud.settings) })
 	}, onError)
 }
 
