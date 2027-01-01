@@ -4,6 +4,10 @@ import { createUuid } from './environment-utils.js'
 export const storageKeys = { plan: 'treino.plan.v5', legacyPlan: 'treino.plan.v4', measures: 'treino.measures.v1' }
 const workoutDatabaseName = 'treino.workouts.v1'
 export const restStorageKey = 'treino.rest-days.v2'
+const rolloutReplacementsByWorkout = {
+	A: new Map([[exerciseIds.deadBug, exerciseIds.rodaAbdominal]]),
+	C: new Map([[exerciseIds.abdominalReverso, exerciseIds.rodaAbdominal]])
+}
 export const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
 export const readText = key => localStorage.getItem(key)
 export const writeText = (key, value) => localStorage.setItem(key, value)
@@ -66,20 +70,29 @@ export function normalizePlan(saved, defaults = basePlan, appendMissing = false)
 			|| !allowedTypes.has(exercise.type))) return structuredClone(defaults)
 		next[key].id = defaults[key].id || workoutIds[key]
 		next[key].exercises = exercises.map(exercise => {
-			const canonicalName = !exercise.id && exercise.name === 'Pelvic tilt (inclinação pélvica posterior)' ? 'Inclinação pélvica posterior' : exercise.name.trim()
+			const canonicalName = !exercise.id && exercise.name === 'Pelvic tilt (inclinação pélvica posterior)' ? 'Inclinação pélvica anterior' : exercise.name.trim()
 			const candidates = [...defaults[key].exercises, ...basePlan[key].exercises, ...preDumbbellPlan[key].exercises]
 			const knownExercise = exercise.id ? candidates.find(item => item.id === exercise.id) : candidates.find(item => item.name === canonicalName)
 			const replacementId = defaults === preDumbbellPlan ? preDumbbellExerciseReplacements.get(knownExercise?.id) : null
 			const configuredExercise = replacementId ? candidates.find(item => item.id === replacementId) : knownExercise
 			const useCanonicalCue = knownExercise?.id === exerciseIds.agachamentoBulgaro
+				|| knownExercise?.id === exerciseIds.inclinacaoPelvicaAnterior
 				|| (defaults === preDumbbellPlan && knownExercise?.id === exerciseIds.barraSupinada)
 			return {
 				id: configuredExercise?.id || knownExercise?.id || exercise.id || createUuid(),
-				name: replacementId ? configuredExercise.name : canonicalName, sets: exercise.sets, reps: exercise.reps,
+				name: (replacementId || useCanonicalCue) ? configuredExercise.name : canonicalName, sets: exercise.sets, reps: exercise.reps,
 				cue: (replacementId || useCanonicalCue) ? configuredExercise.cue : exercise.cue,
 				type: replacementId ? configuredExercise.type : exercise.type
 			}
 		})
+		const rolloutReplacements = rolloutReplacementsByWorkout[key]
+		if (rolloutReplacements) {
+			next[key].exercises = next[key].exercises.map(exercise => {
+				const replacementId = rolloutReplacements.get(exercise.id)
+				const configured = replacementId && defaults[key].exercises.find(item => item.id === replacementId)
+				return configured ? structuredClone(configured) : exercise
+			})
+		}
 		if (appendMissing) {
 			for (const exercise of defaults[key].exercises) {
 				if (!next[key].exercises.some(savedExercise => savedExercise.id === exercise.id)) next[key].exercises.push(structuredClone(exercise))

@@ -75,7 +75,7 @@ const getWorkoutById = (workoutId, date = today()) => {
 }
 const completedOn = date => history.some(item => item.date === date)
 
-const legacyExerciseNameMap = new Map([['Pelvic tilt (inclinação pélvica posterior)', 'Inclinação pélvica posterior']])
+const legacyExerciseNameMap = new Map([['Pelvic tilt (inclinação pélvica posterior)', 'Inclinação pélvica anterior']])
 function normalizeWorkoutRecord(record) {
 	let date = record?.date
 	const key = getWorkoutSlot(record?.workoutId) || record?.slot || record?.key

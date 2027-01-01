@@ -24,7 +24,8 @@ export const exerciseIds = {
 	agachamentoBulgaro: 'd10d5522-474b-4158-aa38-fccc257fee7a',
 	prancha: 'e824d754-09bb-4fd6-8ca5-dcb34467e6f5',
 	abdominalReverso: 'f2b3447a-3708-458b-9d53-f6ebe0609e28',
-	inclinacaoPelvicaPosterior: '0fd622b3-a13b-4c61-9b11-e4b554a9e93d',
+	rodaAbdominal: '104d843a-1855-4aa2-91a0-0f890ae639a5',
+	inclinacaoPelvicaAnterior: '0fd622b3-a13b-4c61-9b11-e4b554a9e93d',
 	supinoElastico: '57615b81-e942-45da-8223-70e47e6e5022',
 	desenvolvimentoElastico: 'd2fc41d9-a1b8-460c-a562-3c9e59d662ec',
 	elevacaoLateralElastico: '72680f99-835c-4b4f-8164-264b04437694',
@@ -55,7 +56,7 @@ export const basePlan = {
 			{ id: exerciseIds.elevacaoLateralHalter, name: 'Elevação lateral com halteres', sets: 2, reps: '12–15 repetições', cue: 'Use carga leve, cotovelos soltos e eleve até perto da linha dos ombros sem embalo.', type: 'push' },
 			{ id: exerciseIds.tricepsHalter, name: 'Extensão de tríceps deitado com halter', sets: 2, reps: '10–12 repetições', cue: 'Deitado no banco, mantenha os braços apontados para cima e dobre os cotovelos com controle. Use um halter seguro com as duas mãos.', type: 'push' },
 			{ id: exerciseIds.tricepsElastico, name: 'Extensão de tríceps com elástico', sets: 2, reps: '12–15 repetições', cue: 'Prenda o elástico em uma ancoragem alta apropriada, conforme as instruções do kit. Mantenha os cotovelos junto ao corpo e estenda os braços sem balançar o tronco.', type: 'band' },
-			{ id: exerciseIds.deadBug, name: 'Dead bug', sets: 2, reps: '8–12 por lado', cue: 'Deitado, mantenha a lombar apoiada e estenda braço e perna opostos sem perder o controle.', type: 'plank' },
+			{ id: exerciseIds.rodaAbdominal, name: 'Roda abdominal de 4 rodas ajoelhado', sets: 2, reps: '5–8 repetições', cue: 'Ajoelhe sobre um apoio e role a roda para a frente só até onde consegue manter o abdômen contraído e a lombar sem arquear. Volte devagar; comece com um percurso curto.', type: 'plank' },
 			{ id: exerciseIds.pranchaLateral, name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' }
 		]
 	},
@@ -76,10 +77,10 @@ export const basePlan = {
 			{ id: exerciseIds.terraRomenoHalter, name: 'Terra romeno com halteres', sets: 3, reps: '8–12 repetições', cue: 'Com joelhos levemente flexionados, leve o quadril para trás e os pesos junto às pernas. Mantenha a coluna neutra e pare antes de perder a postura.', type: 'push' },
 			{ id: exerciseIds.agachamentoBulgaro, name: 'Agachamento búlgaro com apoio no banco', sets: 2, reps: '8–10 por perna', cue: 'Segure um halter leve em cada mão. Apoie o peito do pé no banco estável, desça em amplitude confortável e mantenha o tronco firme e o equilíbrio controlado.', type: 'push' },
 			{ id: exerciseIds.prancha, name: 'Prancha', sets: 2, reps: '30–45 segundos', cue: 'Mantenha o corpo alinhado e respire sem prender o ar.', type: 'plank' },
-			{ id: exerciseIds.abdominalReverso, name: 'Abdominal reverso', sets: 2, reps: '12–15 repetições', cue: 'Enrole a pelve para trazer os joelhos em direção ao tronco, sem embalo.', type: 'plank' },
+			{ id: exerciseIds.rodaAbdominal, name: 'Roda abdominal de 4 rodas ajoelhado', sets: 2, reps: '5–8 repetições', cue: 'Ajoelhe sobre um apoio e role a roda para a frente só até onde consegue manter o abdômen contraído e a lombar sem arquear. Volte devagar; comece com um percurso curto.', type: 'plank' },
 			{ id: exerciseIds.pranchaLateral, name: 'Prancha lateral', sets: 2, reps: '20–35 s por lado', cue: 'Apoie o antebraço e mantenha cabeça, quadril e pernas alinhados; pode apoiar os joelhos.', type: 'plank' },
 			{ id: exerciseIds.mountainClimber, name: 'Mountain climber controlado', sets: 2, reps: '20–30 s', cue: 'Em posição de prancha alta, alterne os joelhos sem deixar o quadril balançar; reduza o ritmo para manter a forma.', type: 'plank' },
-			{ id: exerciseIds.inclinacaoPelvicaPosterior, name: 'Inclinação pélvica posterior', sets: 2, reps: '10–15 repetições', cue: 'Deitado de costas com os joelhos dobrados, contraia suavemente o abdômen e role a pelve para aproximar a lombar do chão. Volte devagar sem forçar nem prender a respiração.', type: 'plank' }
+			{ id: exerciseIds.inclinacaoPelvicaAnterior, name: 'Inclinação pélvica anterior', sets: 2, reps: '10–15 repetições', cue: 'Sente-se na ponta de uma cadeira firme, com os pés apoiados. Incline a pelve para a frente até formar um arco leve na lombar e volte ao neutro, sem exagerar o movimento nem prender a respiração.', type: 'plank' }
 		]
 	}
 }
@@ -107,7 +108,7 @@ replaceExercise('C', exerciseIds.terraRomenoHalter, { id: exerciseIds.terraRomen
 export const getPlanForDate = (date, currentPlan, temporaryPlan = preDumbbellPlan) => date <= equipmentTransitionDate ? temporaryPlan : currentPlan
 export const videoGuides = {
 	[exerciseIds.pullApart]: 'smSSXITNpCI',
-	[exerciseIds.facePull]: 'nLA5q0gyI_Y',
+	[exerciseIds.facePull]: 'QmZ9jnirzd0',
 	[exerciseIds.supinoHalter]: 'tDxKGeY-hjQ',
 	[exerciseIds.desenvolvimentoHalter]: 'dgnvHzvNOIk',
 	[exerciseIds.elevacaoLateralHalter]: 'jannLx4RxKo',
@@ -121,19 +122,20 @@ export const videoGuides = {
 	[exerciseIds.flexao]: 'IODxDxX7oi4',
 	[exerciseIds.supinoElastico]: 'WKc2lEP7QoE',
 	[exerciseIds.desenvolvimentoElastico]: 'Y4Q93V0lEQ4',
-	[exerciseIds.elevacaoLateralElastico]: 'G9RUg4kcBxo',
-	[exerciseIds.tricepsElastico]: 'wpfScyVOyzs',
+	[exerciseIds.elevacaoLateralElastico]: 'aWZUEr7Jfx0',
+	[exerciseIds.tricepsElastico]: 'Y3CDzx-oj3k',
 	[exerciseIds.barraSupinada]: 'E2aC7iPfKD4',
 	[exerciseIds.remadaElastico]: 'H1gynQCzeBw',
 	[exerciseIds.roscaDiretaElastico]: 'A-PgnsVCaHU',
-	[exerciseIds.roscaMarteloElastico]: 'CTTsTVZM3Uk',
+	[exerciseIds.roscaMarteloElastico]: '5OXAD5tfc2A',
 	[exerciseIds.agachamentoElastico]: 'q3dli8a_0gE',
 	[exerciseIds.terraRomenoElastico]: '2QEWOq03UnE',
-	[exerciseIds.prancha]: 'fKwi_vkODy8',
+	[exerciseIds.prancha]: 'mwlp75MS6Rg',
 	[exerciseIds.abdominalReverso]: 'lncZxHLN88M',
 	[exerciseIds.deadBug]: '4XLEnwUr1d8',
 	[exerciseIds.pranchaLateral]: 'RPr51FgCYbA',
 	[exerciseIds.mountainClimber]: 'hZb6jTbCLeE',
-	[exerciseIds.inclinacaoPelvicaPosterior]: '1ABX1NeGgA8'
+	[exerciseIds.inclinacaoPelvicaAnterior]: 'X8U7q11ir38',
+	[exerciseIds.rodaAbdominal]: 'Dd2z6TYCJ6g'
 }
-export const shortVideoIds = new Set(['G9RUg4kcBxo', 'CTTsTVZM3Uk', 'q3dli8a_0gE', 'fKwi_vkODy8', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'nLA5q0gyI_Y', 'wpfScyVOyzs', 'OE6ulD2F-dc', '1ABX1NeGgA8'])
+export const shortVideoIds = new Set(['q3dli8a_0gE', 'hZb6jTbCLeE', 'cNBC1seGpqo', 'b1OqzgTGlFY', '_Oviuheo98s', 'OE6ulD2F-dc', '1ABX1NeGgA8'])

@@ -1,4 +1,4 @@
-const CACHE = 'treino-shell-v65'
+const CACHE = 'treino-shell-v74'
 const FILES = ['./', './index.html', './styles.css', './app.js', './firebase-config.js', './firebase-sync.js', './workout-config.js', './storage.js', './date-utils.js', './environment-utils.js', './workout-tips.js', './manifest.webmanifest', './assets/icon.svg', './assets/share-card.png']
 self.addEventListener('install', event => {
 	event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
